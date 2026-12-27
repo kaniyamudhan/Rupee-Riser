@@ -1,0 +1,251 @@
+import {chromium} from 'playwright-core'
+import assert from 'node:assert/strict'
+import {readdirSync} from 'node:fs'
+const root='node_modules/.browser/'
+const browser=await chromium.launch({executablePath:root+readdirSync(root).find(x=>x.startsWith('chromium_headless'))+'/chrome-headless-shell-linux64/chrome-headless-shell'})
+try{
+const p=await browser.newPage({viewport:{width:390,height:844}})
+p.setDefaultTimeout(30000)
+p.on('pageerror',e=>console.error(e.message))
+await p.goto('http://127.0.0.1:5194/')
+await p.waitForSelector('.onboarding-overlay')
+console.log('First onboarding paint observed at',Math.round(await p.evaluate(()=>performance.now())),'ms')
+await p.locator('.onboarding-overlay input').first().fill('Mira')
+await p.getByText(/Get Started/).click()
+await p.waitForSelector('.onboarding-overlay',{state:'hidden'})
+await p.reload()
+await p.waitForSelector('.land')
+await p.waitForTimeout(500)
+await p.screenshot({path:'evidence/world.png'})
+assert.equal(await p.locator('.land button[aria-label]').count(),8)
+await p.emulateMedia({reducedMotion:'reduce'})
+assert.equal(await p.locator(".living-valley .current").first().evaluate(e=>getComputedStyle(e).animationName),"none")
+assert.equal(await p.locator('.land svg').first().evaluate(e=>getComputedStyle(e).transitionDuration),'0s')
+await p.emulateMedia({reducedMotion:'no-preference'})
+assert.equal(await p.locator(".living-valley .current").evaluate(e=>getComputedStyle(e).animationName),"river-flow")
+console.log('World labels and reduced motion OK')
+const click=name=>p.getByRole('button',{name,exact:true}).first().click()
+await p.setViewportSize({width:320,height:720})
+assert.equal(await p.locator('.world-brand').count(),1)
+assert.equal(await p.getByText('Daily journey',{exact:true}).count(),0)
+await p.goto('http://127.0.0.1:5194/#calendar')
+await p.locator('.landscape .cal-cell').first().click()
+assert.equal(await p.locator('.landscape .cal-cell[aria-pressed=true]').count(),1)
+assert(await p.locator('.landscape .backdrop').evaluate(i=>i.src.endsWith('meadow.webp')))
+await p.evaluate(async()=>{const {saveSettings}=await import('/src/db.ts');await saveSettings({theme:'dark'})})
+await p.reload()
+await click('Personal Home')
+await p.locator('.quest-options summary').click()
+await p.getByLabel('Badge celebrations').click()
+await p.locator(".quest-options input:not(:checked)").first().waitFor()
+await p.getByLabel('Balance',{exact:true}).click()
+await p.locator(".quest-panel input:not(:checked)").waitFor()
+await click('Raise Shortcuts')
+await p.locator(".quest-panel").first().getByText("Shortcuts").waitFor()
+assert.equal(await p.locator('.quest-panel span').first().innerText(),'Shortcuts')
+await p.locator('.quest-options').screenshot({path:'evidence/game-settings.png'})
+assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+await p.reload()
+await click('Personal Home')
+await p.locator('.quest-options summary').click()
+assert.equal(await p.getByLabel('Balance',{exact:true}).isChecked(),false)
+assert.equal(await p.locator('.quest-panel span').first().innerText(),'Shortcuts')
+await click('Restore default layout')
+await p.locator(".quest-panel").first().getByText("Balance").waitFor()
+await p.getByLabel('Badge celebrations').click()
+console.log('Game switches and dashboard order persisted')
+await p.getByText('Calendar wallpaper',{exact:true}).click()
+await p.getByLabel('Local photo').setInputFiles('public/meadow.webp')
+await p.waitForFunction(async()=>{const {db}=await import('/src/db.ts');return (await db.settings.get('paper'))?.value.image.startsWith('data:image/')})
+await p.goto('http://127.0.0.1:5194/#calendar')
+await p.waitForSelector('.landscape .backdrop')
+assert(await p.locator('.backdrop').evaluate(i=>i.src.startsWith('data:')))
+await p.evaluate(async()=>{const {db}=await import('/src/db.ts');await db.settings.delete('paper')})
+await p.waitForSelector('img[src="/dusk.webp"]')
+await p.setViewportSize({width:720,height:360})
+assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+await p.screenshot({path:'evidence/night.png'})
+await p.evaluate(async()=>{const {saveSettings}=await import('/src/db.ts');await saveSettings({theme:'light'})})
+console.log('Wallpaper selection, custom image, night and rotation OK')
+await p.setViewportSize({width:390,height:844})
+await p.reload()
+await click('Diary Cottage')
+const date=p.getByLabel('Diary date')
+const field=p.locator('textarea').first()
+for(const d of [23,24,25]){
+ await date.fill('2026-12-'+d)
+ await field.fill('note '+d)
+ await click('Next →')
+ await p.waitForFunction(()=>document.querySelector('textarea').value==='')
+}
+await p.reload()
+await click('Diary Cottage')
+for(const d of [25,23,24]){
+ await date.fill('2026-12-'+d)
+ await p.locator('article').filter({hasText:'note '+d}).waitFor()
+ assert.equal(await p.locator('article').count(),1)
+}
+await p.screenshot({path:'evidence/diary.png'})
+console.log('diary switch and reload OK')
+const result=await p.evaluate(async()=>{
+ const {db}=await import('/src/db.ts')
+ const {buildSelectiveBackup,restoreSelectiveBackup}=await import('/src/lib/backup.ts')
+ const {seal,unseal}=await import('/src/lib/envelope.ts')
+ const data=await buildSelectiveBackup(['diary','settings'])
+ const sealed=await seal(JSON.stringify(data),'twelve letters')
+ await db.diaryNotes.clear()
+ await restoreSelectiveBackup(await unseal(sealed,'twelve letters'),['diary','settings'],'replace')
+ const {addTransaction,updateTransaction,deleteTransaction,deleteAccount,addGoal,addGoalContribution,addHabit,toggleHabitCompletion}=await import('/src/data/mutations.ts')
+ const {accountBalances,monthTotals}=await import('/src/lib/calc.ts')
+ const {enqueue,confirmEvent}=await import('/src/lib/inbox.ts')
+ const {parseAlert}=await import('/src/lib/alerts.ts')
+ const accounts=await db.accounts.toArray(),a=accounts[0].id,b=accounts[1].id
+ const date='2026-12-23'
+ const expense=await addTransaction({type:'expense',amount:10,accountId:a,date})
+ await updateTransaction(expense.id,{amount:12.35})
+ await addTransaction({type:'income',amount:100,accountId:a,date})
+ await addTransaction({type:'transfer',amount:20,accountId:a,toAccountId:b,date})
+ const tx=await db.transactions.toArray()
+ const totals=monthTotals(tx,'2026-12'),balances=accountBalances(accounts,tx)
+ let protectedAccount=false
+ try{await deleteAccount(a)}catch{protectedAccount=true}
+ await deleteTransaction(expense.id)
+ const goal=await addGoal({title:'Trip',targetAmount:50,category:'Travel',color:'#356',icon:'🎯'})
+ await addGoalContribution(goal.id,50,date)
+ const goalComplete=(await db.goals.get(goal.id)).isCompleted
+ await addGoalContribution(goal.id,-10,date)
+ const saved=(await db.goals.get(goal.id)).savedAmount
+ const before=await db.transactions.count()
+ const item=parseAlert('UPI paid INR 250 at Swiggy Ref 123456789012')
+ await enqueue(item);await enqueue(item)
+ const categoryId=(await db.categories.where('kind').equals('expense').first()).id
+ const row={...item,accountId:a,categoryId}
+ const calls=await Promise.allSettled([confirmEvent(row,date),confirmEvent(row,date)])
+ await enqueue({...item,id:'other',source:'bank'})
+ const duplicate=(await db.events.get('other')).state
+ const habit=await addHabit({name:'Walk',frequency:'daily',timeOfDay:'morning',planMonth:'2026-12',icon:'🌱',color:'#456'})
+ const rewards=[]
+ for(let i=0;i<3;i++)rewards.push((await toggleHabitCompletion(habit.id,date)).pointsAwarded)
+ return {diary:(await db.diaryNotes.toArray()).map(n=>n.date).sort(),totals,balances:[balances.get(a),balances.get(b)],protectedAccount,goalComplete,saved,before,after:await db.transactions.count(),confirmed:calls.filter(c=>c.status==='fulfilled').length,duplicate,rewards}
+})
+assert.deepEqual(result,{diary:['2026-12-23','2026-12-24','2026-12-25'],totals:{income:100,expense:12.35,net:87.65},balances:[67.65,20],protectedAccount:true,goalComplete:true,saved:40,before:2,after:3,confirmed:1,duplicate:'Duplicate',rewards:[true,false,false]})
+console.log('encrypted restore, ledger, goal, habit, concurrent inbox confirm OK')
+for(const width of [320,390,1280]){
+ await p.setViewportSize({width,height:844})
+ await p.reload()
+ await p.waitForSelector('.land')
+ await p.waitForTimeout(350)
+ console.log(width,await p.evaluate(()=>[document.documentElement.scrollWidth,...Array.from(document.querySelectorAll("*")).filter(e=>e.getBoundingClientRect().right>innerWidth).slice(0,8).map(e=>[e.tagName,e.className,e.getBoundingClientRect().right])]))
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ await p.screenshot({path:'evidence/world-'+width+'.png'})
+}
+await p.setViewportSize({width:390,height:844})
+for(const [name,selector] of [['Finance Kingdom','.page'],['Habit Garden','.garden'],['Goal Mountain','.goal-card'],['Savings Vault','.page'],['Achievement Palace','.page'],['Document Library','.page'],['Personal Home','.page'],['Smart Inbox · 1','.cottage']]){
+ await p.locator('.land').waitFor()
+ await click(name)
+ await p.waitForSelector('main '+selector)
+ if(await p.locator(".payment-alert").isVisible())await click("Dismiss payment notification")
+ await p.waitForTimeout(350)
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name)
+ await p.screenshot({path:'evidence/'+name.split(' ')[0]+'.png'})
+ await p.reload()
+}
+console.log('responsive navigation OK')
+await click('Financial dashboard')
+await p.locator('.dashboard-sections').waitFor()
+if(await p.locator(".payment-alert").isVisible())await click("Dismiss payment notification")
+await p.screenshot({path:'evidence/dashboard.png'})
+await click('Life World')
+await click('＋ Add expense')
+await p.getByPlaceholder('0',{exact:true}).first().fill('120+80+45')
+await click('Save Transaction')
+await p.waitForFunction(async()=>{const {db}=await import('/src/db.ts');return (await db.transactions.toArray()).some(t=>t.amount===245)})
+console.log('calculator to ledger OK')
+const verified=await p.evaluate(async()=>{
+ const {db,saveSettings}=await import('/src/db.ts')
+ const {addRecurringBill,markBillPaid,deleteTransaction}=await import('/src/data/mutations.ts')
+ const {enqueue,confirmEvent}=await import('/src/lib/inbox.ts')
+ const {parseAlert}=await import('/src/lib/alerts.ts')
+ const accountId=(await db.accounts.toArray())[0].id
+ const categoryId=(await db.categories.where('kind').equals('expense').first()).id
+ const bill=await addRecurringBill({title:'Monthly',amount:123.25,categoryId,accountId,dueDay:31,frequency:'monthly'})
+ await Promise.all([markBillPaid(bill.id,'2026-02'),markBillPaid(bill.id,'2026-02')])
+ const payments=await db.transactions.where('date').equals('2026-02-28').toArray()
+ await deleteTransaction(payments[0].id)
+ const unpaid=!(await db.recurringBills.get(bill.id)).lastPaidMonth
+ const row={...parseAlert('UPI paid INR 211 at Market A/c XX1234 Ref 999900001111'),source:'synthetic'}
+ await enqueue(row,true)
+ const first=(await db.events.get(row.id)).state
+ await confirmEvent({...row,accountId,categoryId},'2026-12-23')
+ await saveSettings({autoRecord:true})
+ const next={...row,id:'fresh',reference:'999900002222',amount:322}
+ await enqueue(next,true)
+ await enqueue({...next,id:'repeat'},true)
+ const posted=(await db.events.get('fresh')).state
+ const blocked=(await db.events.get('repeat')).state
+ const {buildSelectiveBackup}=await import('/src/lib/backup.ts')
+ const full=await buildSelectiveBackup()
+ return [payments.length,unpaid,first,posted,blocked,full.rules.length>0,!full.settings.autoRecord,full.badges.some(b=>b.id==='first_transaction'&&b.unlocked)]
+})
+assert.deepEqual(verified,[1,true,'Review','Auto-saved','Duplicate',true,true,true])
+console.log('recurring idempotency, short month, mapped opt-in posting, duplicate, backup and badge OK')
+assert.deepEqual(await p.evaluate(async()=>{
+ const {db}=await import('/src/db.ts')
+ const {parseAlert}=await import('/src/lib/alerts.ts')
+ const {confirmEvent,enqueue}=await import('/src/lib/inbox.ts')
+ const before=await db.transactions.count()
+ const sources=['SMS','com.truecaller','com.google.android.apps.messaging','com.samsung.android.messaging','com.phonepe.app']
+ const items=sources.map(source=>({...parseAlert('UPI debited ₹1 Ref 102030405060'),source}))
+ for(const item of items){await enqueue(item,true);await enqueue(item,true)}
+ const accountId=(await db.accounts.toArray())[0].id
+ const categoryId=(await db.categories.where('kind').equals('expense').first()).id
+ const states=await Promise.all(items.map(async i=>(await db.events.get(i.id)).state))
+ await Promise.allSettled(items.map(item=>confirmEvent({...item,accountId,categoryId},'2026-12-27')))
+ return [states,await db.transactions.count()-before]
+}),[['Review','Duplicate','Duplicate','Duplicate','Duplicate'],1])
+console.log('₹1 across five sources, replay and single ledger confirmation OK')
+await click('Personal Home')
+await click('Set Up PIN')
+async function enter(name,value){
+ await p.getByLabel(name,{exact:true}).fill(value)
+ await click('Continue')
+}
+await enter('Choose PIN','2468')
+await enter('Confirm PIN','2468')
+const code=await p.locator('.pin-lock-overlay strong').innerText()
+await click('I saved it • Lock now')
+await p.waitForSelector('.pin-lock-overlay input[aria-label="Verify PIN"]')
+await p.goto('http://127.0.0.1:5194/#add-expense')
+await click('Forgot PIN?')
+await enter('Verify recovery code','incorrect')
+await p.getByText('Verification failed.').waitFor()
+assert.equal(await p.locator('main').count(),0)
+await enter('Verify recovery code',code)
+await enter('Choose PIN','9753')
+await enter('Confirm PIN','9753')
+await click('I saved it • Lock now')
+await p.waitForSelector('.pin-lock-overlay input[aria-label="Verify PIN"]')
+for(let i=0;i<3;i++){
+ await enter('Verify PIN','2468')
+ await p.getByText('Verification failed.').waitFor()
+}
+await p.reload()
+await enter('Verify PIN','9753')
+await p.getByText(/Try again in/).waitFor()
+await p.waitForTimeout(5300)
+await enter('Verify PIN','9753')
+await p.waitForSelector('main')
+await p.getByRole('dialog',{name:'Record Transaction'}).waitFor()
+const secure=await p.evaluate(async()=>{
+ const {buildSelectiveBackup,restoreSelectiveBackup}=await import('/src/lib/backup.ts')
+ const {getSettings}=await import('/src/db.ts')
+ const backup=await buildSelectiveBackup(['settings'])
+ const before=await getSettings()
+ backup.settings.isPinEnabled=false
+ await restoreSelectiveBackup(JSON.stringify(backup),['settings'],'replace')
+ const after=await getSettings()
+ return !backup.settings.pinHash&&!backup.settings.recovery&&after.isPinEnabled&&after.pinHash===before.pinHash
+})
+assert(secure)
+console.log('PIN setup, route lock, recovery rejection, reset, relock and persistent rate limit OK')
+}catch(error){console.log(await browser.contexts()[0].pages()[0].locator('body').innerText());throw error}finally{await browser.close()}

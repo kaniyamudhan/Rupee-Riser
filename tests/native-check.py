@@ -1,0 +1,23 @@
+from pathlib import Path
+from xml.etree import ElementTree as ET
+base=Path('android/app/src')
+a='{http://schemas.android.com/apk/res/android}'
+manifest=ET.parse(base/'main/AndroidManifest.xml')
+assert not any('SMS' in x.get(a+'name','') for x in manifest.findall('uses-permission'))
+assert ET.parse(base/'personal/AndroidManifest.xml').find('uses-permission').get(a+'name')=='android.permission.RECEIVE_SMS'
+assert manifest.find('application/service').get(a+'permission')=='android.permission.BIND_NOTIFICATION_LISTENER_SERVICE'
+widgets=manifest.findall('application/receiver')
+assert len(widgets)==5
+for widget in widgets:
+    assert widget.find('intent-filter/action').get(a+'name')=='android.appwidget.action.APPWIDGET_UPDATE'
+    meta=widget.find('meta-data').get(a+'resource')[1:]
+    info=ET.parse(base/('main/res/'+meta+'.xml')).getroot()
+    ET.parse(base/('main/res/'+info.get(a+'initialLayout')[1:]+'.xml'))
+    assert info.get(a+'resizeMode')=='horizontal|vertical'
+print('Source manifest checks passed for 5 widgets, metadata, layouts, listener and personal-only SMS')
+app=manifest.find('application')
+assert app.get(a+'allowBackup')=='false' and app.get(a+'usesCleartextTraffic')=='false'
+assert all(w.get(a+'exported')=='false' for w in widgets)
+assert app.find('service').get(a+'exported')=='false'
+assert ET.parse(base/'personal/AndroidManifest.xml').find('application/receiver').get(a+'permission')=='android.permission.BROADCAST_SMS'
+assert all(n.get('path')=='Pictures/' for n in ET.parse(base/'main/res/xml/file_paths.xml').getroot())

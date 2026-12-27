@@ -1,0 +1,15 @@
+node_modules/
+dist/
+evidence/
+*.log
+.DS_Store
+*.keystore
+*.p12
+*.jks
+*.pem
+*.pass
+*.key
+.env*
+local.properties
+*.apk
+!downloads/Rupee-Riser-3.3.apk

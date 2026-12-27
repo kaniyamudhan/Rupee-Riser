@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Money Manager">
+  <rect width="512" height="512" fill="#2f9e8a"/>
+  <g fill="none" stroke="#eafff9" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="160" y="196" width="192" height="132" rx="24"/>
+    <path d="M160 226h192"/>
+    <circle cx="288" cy="286" r="16" fill="#eafff9" stroke="none"/>
+  </g>
+  <circle cx="212" cy="286" r="11" fill="#eafff9"/>
+</svg>
