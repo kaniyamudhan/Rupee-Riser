@@ -53,7 +53,7 @@ See [Build and verification](docs/BUILD.md) for the web bundle, Android flavors 
 
 ## Copyright and license
 
-Copyright © 2026 kaniyamudhan. The [personal-use license](LICENSE) covers this project. Third-party components remain under their [respective licenses](docs/NOTICES.md).
+Copyright © 2026 kaniyamudhanY. The [personal-use license](LICENSE) covers this project. Third-party components remain under their [respective licenses](docs/NOTICES.md).
 
 ## Feedback and contributions
 
