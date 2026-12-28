@@ -23,6 +23,8 @@ def verify(path):
         dex=b''.join(z.read(n) for n in z.namelist() if n.endswith('.dex'))
         for name in ['Riser','BackupFile','Dictation','Companion','BankListener','Widgets$Quick']:
             assert ('Lcom/rupeeraiser/web/'+name+';').encode() in dex,name
+        for marker in [b'android.permission.READ_SMS',b'android.permission.RECEIVE_SMS',b'readRecent']:
+            assert (marker in dex)==('personal' in str(path)),marker
         assert (b'Lcom/rupeeraiser/web/BankSms;' in dex)==('personal' in str(path))
 expected='5f02b9f011a3a39c7af79d8d4e96e1dbd2d04cf2ce19db3dd4c018464342df74'
 for flavor in ['standard','personal']:
@@ -50,7 +52,7 @@ for flavor in ['standard','personal']:
     run(tools/'zipalign','-c','4',apk)
     info=run(tools/'aapt','dump','badging',apk)
     print(info.splitlines()[0])
-    for term in ["name='com.rupeeraiser.web'","versionCode='8'","versionName='3.5'","targetSdkVersion:'36'","application-label:'Rupee Raiser'"]:
+    for term in ["name='com.rupeeraiser.web'","versionCode='10'","versionName='3.6.1'","targetSdkVersion:'36'","application-label:'Rupee Raiser'"]:
         assert term in info,term
     assert 'application-debuggable' not in info
     assert set(x.split("'")[1] for x in info.splitlines() if x.startswith('uses-permission:'))==allowed

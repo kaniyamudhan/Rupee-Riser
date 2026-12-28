@@ -1,8 +1,8 @@
-# Security audit · Rupee Raiser 3.5
+# Security audit · Rupee Raiser 3.6.1
 
 ## Installation finding
 
-The previous 3.4 personal APK uses the Android debug certificate and requests SMS, microphone and notification listener capabilities. It targets SDK 36. The observed warning remains **unclassified**. There is no screenshot, exact message, OEM or authorized ADB device. Neither the certificate nor the permission list proves the cause or indicates a malware verdict.
+Vivo App Store 7.40.1.1 displayed “Risk detected” for A, B and C on a physical Vivo V2025. The exact trigger remains undisclosed. Direct SMS permissions and debug signing are not required for reproduction. This is a confirmed Vivo installer warning. No evidence identified a particular malware family or an independent Play Protect verdict. See [captured wording and comparison](INSTALLATION_RISK_REPORT.md) and [permission inventory](PERMISSION_INVENTORY.md).
 
 | Wording or context | Interpretation and response |
 | --- | --- |
@@ -29,3 +29,14 @@ Follow [Google's warning and appeal guidance](https://developers.google.com/andr
 See [inventory](docs/DEPENDENCY_INVENTORY.txt). npm audit returned zero advisories. OSV returned no matches for 50 resolved public Maven coordinates. Only dependency metadata was queried. These checks cannot detect all threats. No APK or private records were uploaded for scanning. No dedicated malware scanner was available. Lint flags available upgrades for Gradle, appcompat, coordinatorlayout and profileinstaller. Gradle 9 compatibility and deprecated notification extras access require follow-up.
 
 Optional Whisper loads external model resources. Browser and OS speech services may use network processing. The production CSP limits connections to local origin, Hugging Face domains and jsDelivr. Review dynamic downloads, provider behavior and disclosure on real hardware. Static review and simulated tests are not comprehensive runtime traffic analysis.
+
+## 3.6.1 follow-up · Vivo and Truecaller
+
+The [installation investigation](INSTALLATION_RISK_REPORT.md) records the baseline and comparison. Tests inspect the packaged APKs independently of the source. No installer, scanner or device protections are changed.
+
+- Previously the standard app omitted SMS grants but shared the bridge implementation that queried the SMS provider. The shared RiserBase now delegates tracking state to flavor-specific plugins. Only personal compiles the receiver, runtime requests and seven-day SMS reader. Release checks inspect compiled DEX as well as Android permissions.
+- Previously, the setup shortcut populated all supported sources if none were selected. New setup opens the system control with defaults disabled. Explicit per-app selection or group enablement remains in Smart Inbox. No Android permission dialog is requested by opening the app.
+- History queries now narrow candidate bodies in the provider before reading rows. Personal SMS assembly rejects malformed and oversized fragments. Detection checks credentials in notification titles and subtext before processing nested messages. Added code formats and conservative evidence requirements for generic messaging channels. A payment-like chat without bank, masked account, method or reference is discarded on those channels. Detection can miss legitimate alerts. It cannot prove sender identity or guarantee that arbitrary private text will always be classified correctly.
+- Retained automatic tracking on personal. Standard still supports optional notification detection, voice, manual entry, shared text with explicit review and limited local statement import. Notification access is broad and should receive separate public distribution review.
+- Reviewed app-lock gating, salted PIN verifiers, recovery and throttling, backup encryption, URI scoping, immutable widget intents and startup. Android Keystore protects the native queue. IndexedDB is not encrypted as a whole. Internal WebView JavaScript is required by the UI. Capacitor uses an origin-scoped message listener where available and a JavaScript interface fallback on older WebViews. No extra app-defined addJavascriptInterface was found.
+- No new analytics, ads or trackers found. No dependency changed except project version. See [inventory](docs/DEPENDENCY_INVENTORY.txt). Optional speech provider processing and model downloads still require disclosure. Static endpoint review cannot verify every runtime network request. Widget refresh uses an inexact alarm and provider updates. No real device power profile was obtained.

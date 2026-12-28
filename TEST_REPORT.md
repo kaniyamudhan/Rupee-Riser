@@ -1,3 +1,14 @@
+# 3.6 verification · 28 December 2026
+
+- npm test, source manifest checks and 72 standalone Java parser cases passed.
+- Chromium PDF, simulated phone permissions, browser integration, polish, garden and production PWA suites exited successfully. The browser suite includes synthetic ₹1 replay, PIN/recovery, encrypted restore, diary and ledger checks. New setup tests assert that opening notification settings does not enable the full source list.
+- Gradle assembled personal and standard debug and release APKs and a standard release AAB. Each of four variants ran 10 JVM cases with no failures or skips, including the scaffold case. New coverage checks authentication phrases and chat filtering.
+- Lint had zero errors. Personal debug had 36 warnings, standard debug 38 and both releases 40 each. Gradle deprecation, API, dependency and resource warnings remain.
+- npm audit and OSV lookup of 50 Maven coordinates returned no reported matches. This is not a malware clearance.
+- apkanalyzer, aapt, apksigner, zipalign, jarsigner, tests/release-check.py and scripts/verify-companion.sh checks passed. No embedded native .so libraries were found in the release artifacts.
+- Physical Vivo V2025 previews reproduced identical warning and details text for all three verified files. The installed version and update time were unchanged. No runtime test of a new APK was authorized.
+- Physical diagnostics and remaining limitations are recorded in INSTALLATION_RISK_REPORT.md. Synthetic tests do not establish real payment delivery or installer acceptance.
+
 # Release verification · 28 December 2026
 
 | Executed | Result |

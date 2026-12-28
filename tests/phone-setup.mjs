@@ -47,7 +47,7 @@ try {
   }
   await button('Open notification access').click()
   await p.getByText(/Access on/).waitFor()
-  assert.deepEqual(await p.evaluate(()=>window.requests.at(-1)),['access',{defaults:true}])
+  assert.deepEqual(await p.evaluate(()=>window.requests.at(-1)),['access',{defaults:false}])
   await button('Continue').click()
   await p.reload()
   await p.waitForSelector('.land')

@@ -2,19 +2,14 @@ package com.rupeeraiser.web;
 
 import android.app.NotificationManager;
 import android.content.*;
-import android.content.pm.PackageManager;
 import android.os.Build;
 import android.provider.Settings;
 import com.getcapacitor.*;
 import com.getcapacitor.annotation.*;
 
-@CapacitorPlugin(name="Riser",permissions={@Permission(alias="sms",strings={"android.permission.RECEIVE_SMS"}),@Permission(alias="history",strings={"android.permission.READ_SMS"})})
-public class Riser extends Plugin {
-    private SharedPreferences prefs(){return LocalStore.prefs(getContext());}
-    private boolean personal(){
-        try{getContext().getPackageManager().getReceiverInfo(new ComponentName(getContext(),getContext().getPackageName()+".BankSms"),0);return true;}
-        catch(PackageManager.NameNotFoundException e){return false;}
-    }
+public abstract class RiserBase extends Plugin {
+    protected abstract void trackingStatus(JSObject state);
+    protected SharedPreferences prefs(){return LocalStore.prefs(getContext());}
     @PluginMethod public void authenticate(PluginCall call){
         if(Build.VERSION.SDK_INT<30){call.reject("Requires Android 11 or newer");return;}
         getActivity().runOnUiThread(()->{
@@ -25,7 +20,7 @@ public class Riser extends Plugin {
                     call.reject("Configure a screen lock first");return;
                 }
                 new android.hardware.biometrics.BiometricPrompt.Builder(getActivity())
-                    .setTitle("Verify for Rupee Riser")
+                    .setTitle("Verify for Rupee Raiser")
                     .setAllowedAuthenticators(modes).build()
                     .authenticate(new android.os.CancellationSignal(),getContext().getMainExecutor(),
                       new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback(){
@@ -50,16 +45,13 @@ public class Riser extends Plugin {
         state.put("pipCount",m.getAppWidgetIds(new ComponentName(getContext(),Companion.class)).length);
         state.put("pinSupported",Build.VERSION.SDK_INT>=26&&m.isRequestPinAppWidgetSupported());
         state.put("connected",enabled&&BankListener.connected);
-        state.put("permission",personal()&&getPermissionState("sms")==PermissionState.GRANTED);
-        state.put("read",personal()&&getPermissionState("history")==PermissionState.GRANTED);
+        trackingStatus(state);
         JSObject metrics=new JSObject();
         BankListener.stats(getContext()).getAll().forEach(metrics::put);
         state.put("metrics",metrics);
         int pending=0;
         for(String k:prefs().getAll().keySet())if(k.startsWith("event."))pending++;
         state.put("pending",pending);
-        state.put("personal",personal());
-        state.put("sms",prefs().getBoolean("sms",false)&&getPermissionState("sms")==PermissionState.GRANTED);
         state.put("error",prefs().getBoolean("captureError",false));
         JSArray packages=new JSArray();
         for(String s:BankListener.supported)if(prefs().getBoolean(s,false))packages.put(s);
@@ -113,15 +105,6 @@ public class Riser extends Plugin {
         prefs().edit().putBoolean(BankListener.supported.contains(pkg)?pkg:"source."+pkg,call.getBoolean("enabled",false)).apply();
         status(call);
     }
-    @PluginMethod public void sms(PluginCall call){
-        if(!personal()){call.reject("Personal build only");return;}
-        if(call.getBoolean("enabled",false))requestPermissionForAlias("sms",call,"smsResult");
-        else{prefs().edit().putBoolean("sms",false).apply();status(call);}
-    }
-    @PermissionCallback private void smsResult(PluginCall call){
-        prefs().edit().putBoolean("sms",getPermissionState("sms")==PermissionState.GRANTED).apply();
-        status(call);
-    }
     @PluginMethod public void testParser(PluginCall call){
         java.util.Map<String,String> fields=BankParser.parse(call.getString("sample",""));
         JSObject result=new JSObject();
@@ -132,22 +115,6 @@ public class Riser extends Plugin {
         BankListener.stats(getContext()).edit().clear().apply();
         prefs().edit().remove("captureError").apply();
         status(call);
-    }
-    @PluginMethod public void recent(PluginCall call){
-        if(!personal()){call.reject("Personal build required");return;}
-        if(getPermissionState("history")!=PermissionState.GRANTED)requestPermissionForAlias("history",call,"readRecent");
-        else readRecent(call);
-    }
-    @PermissionCallback private void readRecent(PluginCall call){
-        if(getPermissionState("history")!=PermissionState.GRANTED){call.reject("Read permission required");return;}
-        try(android.database.Cursor rows=getContext().getContentResolver().query(
-            android.provider.Telephony.Sms.Inbox.CONTENT_URI,new String[]{"body","date","address"},
-            "date >= ?",new String[]{Long.toString(System.currentTimeMillis()-7L*86400000)},"date DESC")){
-            if(rows==null)throw new IllegalStateException();
-            while(rows.moveToNext())if(rows.getString(2)!=null&&rows.getString(2).matches("[A-Za-z0-9-]*[a-zA-Z][A-Za-z0-9-]*"))
-                BankListener.capture(getContext(),"SMS",BankParser.bank(rows.getString(2))+" "+rows.getString(0),rows.getLong(1));
-            status(call);
-        }catch(Exception e){call.reject("Inbox unavailable");}
     }
     @PluginMethod public void snapshot(PluginCall call){
         try{LocalStore.put(getContext(),"snapshot",call.getData().toString());Widgets.refresh(getContext());call.resolve();}

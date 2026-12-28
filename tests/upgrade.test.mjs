@@ -69,3 +69,8 @@ for (const currency of ['USD','CAD','EUR','AUD','GBP','SGD']){
 for(const secret of ['auth code','UPIPIN','CVV','pass code','login code','one time code']){
  assert.equal(parseAlert('Paid ₹1 '+secret+' 123456'),null)
 }
+for(const marker of ['O.T.P 1234','code is 9876','sign-in code','confirmation code','1234 is your code']){
+ assert.equal(parseAlert('SBI paid ₹1 '+marker),null)
+}
+assert.equal(parseAlert("SBI A/c XX1122 debited by INR. 1.00 via UPI Ref.No. 123456789012. Not U? Call bank")?.reference,'123456789012')
+assert.equal(parseAlert('UPI paid ₹1. Not you? Payment failed'),null)

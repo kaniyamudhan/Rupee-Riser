@@ -32,3 +32,4 @@
     public static int d(...);
     public static int i(...);
 }
+-keep class com.rupeeraiser.web.RiserBase { *; }

@@ -103,7 +103,7 @@ export function NativeSettings(){
     {state&&<>
       <button className="btn btn-primary" onClick={()=>native.access({defaults:true}).then(()=>native.status()).then(set).catch(error)}>Enable all supported sources</button>
       <button className="btn" onClick={()=>native.access().catch(error)}>Notification access · {state.access?'On':'Off'} →</button>
-      {Object.entries({...Object.fromEntries(state.packages.map(k=>[k,k])),...sources}).map(([pkg,name])=><p key={pkg}><label><input type="checkbox" checked={state.packages.includes(pkg)} onChange={e=>native.selectSource({pkg,enabled:e.target.checked}).then(set).catch(error)}/> {name}</label></p>)}
+      {Object.entries({...Object.fromEntries(state.packages.map(k=>[k,k])),...sources}).map(([pkg,name])=><p key={pkg}><label><input type="checkbox" checked={state.packages.includes(pkg)} onChange={e=>native.selectSource({pkg,enabled:e.target.checked}).then(set).catch(error)}/> {name} · {state.packages.includes(pkg)?"On":"Off"}</label></p>)}
       {state.personal&&<label><input type="checkbox" checked={state.sms} onChange={e=>native.sms({enabled:e.target.checked}).then(set).catch(error)}/> Read incoming bank SMS locally · {state.sms?'Allowed':'Off or denied'}</label>}
       <form onSubmit={e=>{e.preventDefault();native.selectSource({pkg:pkg.trim(),enabled:true}).then(set).catch(error);choose('')}}>
         <button type="button" className="btn" onClick={()=>native.pickSource().then(({pkg})=>{if(pkg)choose(pkg)}).catch(()=>toast.show('App picker unavailable. Enter the package name below.'))}>Choose a banking or messaging app</button>
@@ -113,9 +113,9 @@ export function NativeSettings(){
       <p>Listener {state.connected?'connected':'disconnected'} · Personal SMS build {state.personal?'yes':'no'} · Receive {state.permission?'allowed':'off'} · Read {state.read?'allowed':'off'} · {state.pending} queued</p>
       {state.access&&!state.connected&&<p>Access is granted but Android has not connected the listener. Toggle notification access off and on, then refresh.</p>}
       <details><summary>Redacted diagnostics</summary>
-        {['Notification','SMS','Parsed at','Synced','Parsed','Duplicates','Rejected','Source','error'].map((k,i)=>{
+        {['Notification','SMS','Parsed at','Synced','Parsed','Duplicates','Rejected','Source','error','Rejected source','Rejected at','Reason'].map((k,i)=>{
           const value=state.metrics[k]
-          return <p key={k}>{k} · {i<4?(value?new Date(value).toLocaleString():'Never'):value??(i<7?0:'—')}</p>
+          return <p key={k}>{k} · {(i<4||k==='Rejected at')?(value?new Date(value).toLocaleString():'Never'):value??(i<7?0:'—')}</p>
         })}
         <button className="btn" onClick={()=>native.clearStats().then(set).catch(error)}>Clear diagnostic history</button>
       </details>
@@ -207,8 +207,8 @@ export function PhoneSetup(){
       </section>}
       {status&&<section><strong>Payment notifications</strong>
         <p>Android grants access to all notifications. Tap Rupee Raiser and allow access. Only enabled sources are parsed locally.</p>
-        <p>{status.packages.length?'Keep your selected sources.':'Enable Truecaller, default SMS, Google and Samsung Messages, GPay, PhonePe, Paytm, BHIM and SBI YONO.'} Manage other banking apps in Smart Inbox.</p>
-        <button className="btn" disabled={busy} onClick={()=>ask(()=>native.access({defaults:!status.packages.length}))}>{status.access?'✓ Access on · Manage':'Open notification access'}</button>
+        <p>{status.packages.length?'Keep your selected sources.':'Choose individual sources in Smart Inbox after enabling access.'} Manage other banking apps in Smart Inbox.</p>
+        <button className="btn" disabled={busy} onClick={()=>ask(()=>native.access({defaults:false}))}>{status.access?'✓ Access on · Manage':'Open notification access'}</button>
       </section>}
       <small role="status">{message}</small>
       <button className="btn btn-primary" onClick={close}>Continue</button>

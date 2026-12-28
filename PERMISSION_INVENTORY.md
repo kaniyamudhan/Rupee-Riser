@@ -1,4 +1,4 @@
-# Android permission inventory · 3.5
+# Android permission inventory · 3.6.1
 
 Every optional feature starts from a user action. The phone setup sheet does not submit permission requests when displayed. Android may group grants. The user can skip setup and enter payments manually. No feature requires location, contacts, call logs, broad storage, overlays, accessibility, administration, package installation or a list of installed apps.
 
@@ -16,3 +16,9 @@ Every optional feature starts from a user action. The phone setup sheet does not
 | android.permission.DUMP | Debug | AndroidX diagnostic receiver sender guard | Release manifest removes that receiver |
 
 The last three entries are component guards, not requested grants. Document creation and selection use user-chosen URIs. Speech recognition and default messaging intent queries are narrow package visibility declarations. There is no notification posting feature or POST_NOTIFICATIONS request. Read [Google Play SMS policy](https://support.google.com/googleplay/android-developer/answer/10208820?hl=en) before changing variants.
+
+## 3.6.1 comparison
+
+No unused requested permission was found in 3.5. The requested grants are unchanged in 3.6. Only personal declares READ_SMS and RECEIVE_SMS. Standard now also excludes their plugin permission declarations and inbox reader implementation at compilation. The messaging intent visibility query allows identification of the default SMS notification source. It grants no message access. Notification access alone no longer opts an installation into every supported source during setup. Existing source choices persist. Smart Inbox still offers a separate bulk selection.
+
+Absent from A, B and C are SEND_SMS, READ_CONTACTS, READ_CALL_LOG, SYSTEM_ALERT_WINDOW, REQUEST_INSTALL_PACKAGES, MANAGE_EXTERNAL_STORAGE, QUERY_ALL_PACKAGES, WRITE_SETTINGS, location, exact alarms and broad media access. No device administrator, accessibility service, installer or always-on foreground service was found. The only declared service is the optional system-bound payment notification listener.

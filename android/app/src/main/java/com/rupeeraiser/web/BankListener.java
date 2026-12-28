@@ -27,39 +27,49 @@ public class BankListener extends NotificationListenerService {
             Bundle b=note.extras;
             String title=b.getCharSequence(Notification.EXTRA_TITLE,b.getCharSequence(Notification.EXTRA_TITLE_BIG,""))+" ";
             String sub=b.getCharSequence(Notification.EXTRA_SUB_TEXT,"").toString();
+            if(BankParser.sensitive(title+" "+sub))return;
             String sender=BankParser.bank(title+" "+sub);
             android.os.Parcelable[] messages=b.getParcelableArray(Notification.EXTRA_MESSAGES);
             if(messages!=null&&messages.length>0){
                 for(android.os.Parcelable part:messages)if(part instanceof Bundle){
                     Bundle msg=(Bundle)part;
                     long at=msg.getLong("time",0);
-                    capture(this,source,BankParser.bank(msg.getCharSequence("sender",title)+" "+sender)+" "+msg.getCharSequence("text",""),at>0?at:n.getPostTime());
+                    String bank=BankParser.bank(msg.getCharSequence("sender",title)+" "+sender);
+                    String text=msg.getCharSequence("text","").toString();
+                    if(messages.length==1&&!text.isEmpty())text=BankParser.notificationText(title,text);
+                    capture(this,source,bank+" "+text,at>0?at:n.getPostTime());
                 }
                 return;
             }
             if((note.flags&Notification.FLAG_GROUP_SUMMARY)!=0)return;
             CharSequence[] lines=b.getCharSequenceArray(Notification.EXTRA_TEXT_LINES);
             if(lines!=null&&lines.length>0){
-                for(CharSequence line:lines)capture(this,source,title+line,n.getPostTime());
+                for(CharSequence line:lines)capture(this,source,BankParser.notificationText(title,line.toString()),n.getPostTime());
                 return;
             }
             CharSequence body=b.getCharSequence(Notification.EXTRA_BIG_TEXT,"");
             if(body.length()==0)body=b.getCharSequence(Notification.EXTRA_TEXT,"");
             String text=body.toString();
             if(text.isEmpty())text=b.getCharSequence(Notification.EXTRA_SUMMARY_TEXT,"").toString();
-            String combined=title+text;
-            if(!text.isEmpty()&&title.trim().equalsIgnoreCase(text.trim()))
-                combined=text;
-            capture(this,source,sender+" "+combined,n.getPostTime());
+            capture(this,source,sender+" "+BankParser.notificationText(title,text),n.getPostTime());
         }catch(RuntimeException error){stats(this).edit().putString("error","Notification format unavailable").apply();}
     }
     static synchronized void capture(Context c,String source,String raw,long time){
-        if(raw.length()>4096||!BankParser.relevant(raw))return;
+        if(BankParser.sensitive(raw)||!BankParser.relevant(raw))return;
         SharedPreferences p=stats(c);
         p.edit().putLong(source.equals("SMS")?"SMS":"Notification",System.currentTimeMillis()).apply();
         try{
             Map<String,String> fields=BankParser.parse(raw);
-            if(fields==null){count(c,"Rejected");return;}
+            boolean messages=source.equals("SMS")||source.equals("com.truecaller")
+                ||source.equals("com.google.android.apps.messaging")||source.equals("com.samsung.android.messaging")
+                ||!supported.contains(source);
+            if(fields==null||(messages&&!BankParser.financialContext(fields))){
+                p.edit().putString("Rejected source",source)
+                    .putLong("Rejected at",System.currentTimeMillis())
+                    .putString("Reason",fields==null?"No single settled amount and direction":"Missing bank, account, payment method or reference").apply();
+                count(c,"Rejected");
+                return;
+            }
             JSONObject event=new JSONObject(fields).put("source",source).put("at",time);
             String id=UUID.nameUUIDFromBytes(event.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
             p.edit().putLong("Parsed at",System.currentTimeMillis()).putString("Source",source).apply();

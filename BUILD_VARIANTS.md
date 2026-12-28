@@ -1,4 +1,4 @@
-# Rupee Raiser 3.5 · code 8
+# Rupee Raiser 3.6.1 · code 10
 
 All Android builds use com.rupeeraiser.web, min SDK 24 and target SDK 36. The shared app includes Pip and four other widgets, local financial storage, Android speech and backup integration. The same ID prevents side-by-side installation. Keep the intended distribution track consistent. Both releases share a key and version. Changing flavors can change tracking capability.
 
@@ -13,4 +13,4 @@ All Android builds use com.rupeeraiser.web, min SDK 24 and target SDK 36. The sh
 
 Both Android variants retain user-enabled notification access, reviewed separately from SMS. Manual and voice entry, CSV mapping, shared text review, local categorization and a limited text PDF reader provide alternatives. PDF input is capped at 2 MB and 40 pages. Use ISO date, merchant without digits and signed amount per line. Scans, passwords and other layouts require CSV. Compare every row with the statement.
 
-The signed standard APK follows the repository's existing downloads convention. Personal builds, signing material, debug packages and AAB stay local.
+The 3.6.1 artifacts are local. The previously published 3.5 APK in downloads is a separate historical build.

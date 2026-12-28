@@ -1,6 +1,6 @@
 # Rupee Raiser privacy policy
 
-Effective 28 December 2026 · version 3.5
+Effective 28 December 2026 · version 3.6
 
 ## Your records
 

@@ -20,6 +20,24 @@ public class BankParserTest {
             assertEquals("income",BankParser.parse(verb+" INR 10").get("type"));
         }
     }
+    @Test public void privacy(){
+        assertFalse(BankParser.financialContext(BankParser.parse("I paid ₹1 to Alex")));
+        assertTrue(BankParser.financialContext(BankParser.parse("SBI UPI paid ₹1 to Alex")));
+        for(String secret:new String[]{"O.T.P 1234","code is 9876","sign-in code","confirmation code","1234 is your code"})
+            assertNull(BankParser.parse("SBI paid ₹1 "+secret));
+    }
+    @Test public void repeatedNotificationAmount(){
+        String body="SBI A/c XX1122 debited by INR. 1.00 via UPI Ref.No. 123456789012. Not U? Call bank";
+        java.util.Map<String,String> row=BankParser.parse(BankParser.notificationText("₹\u00a01 debited",body));
+        assertNotNull(row);
+        assertEquals("1.00",row.get("amount"));
+        assertEquals("expense",row.get("type"));
+        assertEquals("123456789012",row.get("reference"));
+        for(String title:new String[]{"₹2 debited","₹1 credited","₹1 failed","OTP ₹1","USD 1 debited"})
+            assertNull(BankParser.parse(BankParser.notificationText(title,body)));
+        assertNull(BankParser.parse("UPI paid ₹1. Not you? Payment failed"));
+        assertTrue(BankParser.relevant("Rs1 paid"));
+    }
     @Test public void reject(){
         for(String flag:new String[]{"OTP","CVV","login code","auth code","UPIPIN","pass code","pending","unsuccessful","failed","PIN","not debited","balance","verification"})
             assertNull(BankParser.parse(flag+" paid ₹1"));
