@@ -6,7 +6,7 @@ Report security issues privately through [GitHub security reporting](https://git
 
 The ledger, habits, preferences and diary live in IndexedDB. The app lock gates the interface. It does not encrypt all local records. Keep your device locked and use the encrypted backup option. Do not lose your backup passphrase.
 
-The public Android build has no SMS receiver or SMS permissions. Android notification access is optional and broad. Rupee Riser checks selected packages before parsing content and writes normalized candidates to an Android Keystore-backed encrypted queue. It does not authenticate the original sender. Treat suggested transactions as unverified and check them against your own statement. Auto-save is off by default. The personal source set also supports incoming SMS and an optional seven-day history import.
+The public Android build has no SMS receiver or SMS permissions. Android notification access is optional and broad. Rupee Raiser checks selected packages before parsing content and writes normalized candidates to an Android Keystore-backed encrypted queue. It does not authenticate the original sender. Treat suggested transactions as unverified and check them against your own statement. Auto-save is off by default. The personal source set also supports incoming SMS and an optional seven-day history import.
 
 The Pip widget reveals activity on the launcher. Pause it from Settings if needed. Other widgets hide monetary values by default. The app blocks ordinary screenshots on Android. Screenshots in this project come from synthetic browser tests.
 

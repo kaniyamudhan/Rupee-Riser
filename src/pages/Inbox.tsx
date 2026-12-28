@@ -16,10 +16,11 @@ function Review({item}:{item:AlertItem}){
   const [date,setDate]=useState(toISO(new Date(row.at)))
   const [busy,work]=useState(false)
   const toast=useToast()
+  const currency=item.currency||'INR'
   const pending=['Review','Duplicate'].includes(item.state)
   return <article className="card payment-card">
     <header><span className="mail-seal"><SymbolIcon name={item.type==='income'?'Banknote':'Wallet'} size={24}/></span>
-      <strong>{item.merchant||'Merchant unknown'}</strong><b>₹{item.amount.toLocaleString('en-IN',{minimumFractionDigits:2})}</b>
+      <strong>{item.merchant||'Merchant unknown'}</strong><b>{currency} {item.amount.toLocaleString('en-IN',{minimumFractionDigits:2})}</b>
     </header>
     {pending&&!item.accountId&&<b>Needs attention · Choose an account</b>}
     {item.match&&pending&&<b className="duplicate-label">Duplicate candidate</b>}
@@ -29,10 +30,10 @@ function Review({item}:{item:AlertItem}){
       <p>{item.match?'Possible duplicate. Check the original before recording separately.':'Check the date, amount and direction. Corrections inform future suggestions.'}</p>
       <div className="payment-fields">
         <label>Merchant<input aria-label="Merchant" placeholder="Merchant" className="input" value={row.merchant||''} onChange={e=>change({...row,merchant:e.target.value})}/></label>
-        <label>Amount (₹)<input aria-label="Amount" className="input" type="number" value={row.amount||''} onChange={e=>change({...row,amount:Number(e.target.value)})}/></label>
+        <label>Amount ({currency})<input aria-label="Amount" className="input" type="number" value={row.amount||''} onChange={e=>change({...row,amount:Number(e.target.value)})}/></label>
         <label>Payment date<input aria-label="Payment date" type="date" className="input" value={date} onChange={e=>setDate(e.target.value)}/></label>
         <label>Direction<select aria-label="Direction" value={row.type} onChange={e=>change({...row,type:e.target.value as AlertItem['type'],categoryId:undefined})}><option value="expense">Expense</option><option value="income">Income</option></select></label>
-        <label>Account<select aria-label="Account" value={row.accountId||''} onChange={e=>change({...row,accountId:e.target.value})}><option value="">Account</option>{accounts.filter(a=>!a.archived&&a.currency==='INR').map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+        <label>Account<select aria-label="Account" value={row.accountId||''} onChange={e=>change({...row,accountId:e.target.value})}><option value="">Account</option>{accounts.filter(a=>!a.archived&&a.currency===currency).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
         <label>Category<select aria-label="Category" value={row.categoryId||''} onChange={e=>change({...row,categoryId:e.target.value})}><option value="">Category</option>{categories.filter(c=>c.kind===row.type).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       </div>
       <div className="payment-actions"><button className="btn btn-primary" disabled={busy||!date||row.amount<=0||!row.accountId||!row.categoryId} onClick={async()=>{
@@ -42,12 +43,12 @@ function Review({item}:{item:AlertItem}){
         finally{work(false)}
       }}>{item.match?'Confirm separate payment':'Confirm'}</button>
       <button className="btn" disabled={busy} onClick={async()=>{
-        if(await confirmAction('Ignore ₹'+item.amount+' from '+item.source+'? No ledger entry will be created.')){
+        if(await confirmAction('Ignore '+currency+' '+item.amount+' from '+item.source+'? No ledger entry will be created.')){
           await db.events.where('id').equals(row.id).filter(x=>x.state===item.state).modify({state:'Ignored'})
         }
       }}>Ignore</button>
       <button className="btn remove-limit" disabled={busy} onClick={async()=>{
-        if(!await confirmAction('Delete this ₹'+item.amount+' alert? This removes its review record. If imported again it may reappear. Your ledger will not change.'))return
+        if(!await confirmAction('Delete this '+currency+' '+item.amount+' alert? This removes its review record. If imported again it may reappear. Your ledger will not change.'))return
         try{
           await db.events.where('id').equals(row.id).filter(x=>x.state===item.state).delete()
         }catch{toast.show('Could not delete this alert')}
@@ -71,7 +72,7 @@ export default function Inbox(){
       <div><h2>Smart Inbox</h2><span role="status">{pending.length?pending.length+' awaiting review':'All caught up'}</span></div>
     </header>
     <details><summary><SymbolIcon name="Clipboard"/> Paste a payment alert</summary>
-    <p>Use a successful INR payment message without passwords or codes. You review it before saving.</p>
+    <p>Use a successful INR, USD, GBP, CAD, AUD, SGD or EUR payment message without passwords or codes. You review it before saving.</p>
     <textarea className="input" placeholder="Paste payment text" value={text} onChange={e=>write(e.target.value)}/>
     <button className="btn btn-primary" onClick={async()=>{
       const event=parseAlert(text);write('')
@@ -87,7 +88,7 @@ export default function Inbox(){
     {list.map(item=><Review key={item.id} item={item}/>)}
     {!list.length&&<div className="mail-empty"><SymbolIcon name="CircleCheck" size={32}/><p>No payments in this section.</p></div>}
     <details><summary>Local rules · {rules.length}</summary>{rules.map(r=>{
-      const options=r.key.startsWith('mapping:')?accounts.filter(a=>a.currency==='INR'&&!a.archived):categories.filter(c=>c.kind===r.key.split(':')[1])
+      const options=r.key.startsWith('mapping:')?accounts.filter(a=>!a.archived):categories.filter(c=>c.kind===r.key.split(':')[1])
       return <div key={r.key}>{r.key}<select aria-label={r.key} value={String(r.value)} onChange={e=>db.settings.update(r.key,{value:e.target.value})}>
         {options.map(option=><option key={option.id} value={option.id}>{option.name}</option>)}</select>
       <button className="btn" onClick={async()=>{if(await confirmAction('Remove '+r.key+' for future payments?'))await db.settings.delete(r.key)}}>Delete rule</button></div>

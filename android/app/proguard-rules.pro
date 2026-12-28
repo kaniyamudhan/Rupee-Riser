@@ -19,3 +19,16 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Capacitor discovers methods, permission handlers and activity callbacks reflectively.
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+-keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }
+-keep class com.rupeeraiser.web.Widgets$* { *; }
+-keep class com.rupeeraiser.web.Companion { *; }
+-keep class com.rupeeraiser.web.BankListener { *; }
+-keep class com.rupeeraiser.web.BankSms { *; }
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+}

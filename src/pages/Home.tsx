@@ -31,7 +31,6 @@ import {
   IconPlus,
   IconReceipt,
   IconTarget,
-  IconHeartPulse,
   IconCalendarCheck,
   IconBook,
   IconSettings,
@@ -106,7 +105,6 @@ export function Home({
   const rewardClaimed = rewardClaims.some(
     (claim) => claim.date === today && claim.type === 'daily_gift'
   )
-  const todayHealthLog = healthLogs.find((log) => log.date === today)
 
   // Unified authoritative calculations matching AI Insights, Analytics, Calendar
   const auth = useMemo(
@@ -232,7 +230,6 @@ export function Home({
       setCelebrating(true)
       window.setTimeout(() => setCelebrating(false), 3500)
     } catch (error) {
-      console.error('Unable to claim daily gift reward', error)
       toast.show('Could not claim your daily reward. Please try again.')
     } finally {
       setClaimingReward(false)
@@ -269,7 +266,7 @@ export function Home({
           border: '1px solid rgba(255, 255, 255, 0.08)'
         }}
       >
-        {/* Left: Hamburger + Mascot Circle Avatar + Rupee Riser Title */}
+        {/* Left: Hamburger + Mascot Circle Avatar + Rupee Raiser Title */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <button
             type="button"
@@ -316,7 +313,7 @@ export function Home({
             >
               <img
                 src="/logo.png"
-                alt="Rupee Riser logo"
+                alt="Rupee Raiser logo"
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 onError={(e) => {
                   ;(e.target as HTMLImageElement).src = '/illustrations/hero-trex-orb.png'
@@ -331,7 +328,7 @@ export function Home({
                 color: 'var(--text-primary)'
               }}
             >
-              Rupee Riser
+              Rupee Raiser
             </span>
           </div>
         </div>
@@ -703,7 +700,6 @@ export function Home({
         <button onClick={()=>onAddTransaction('expense')}><IconReceipt width="24" height="24"/>Expense</button>
         <button onClick={()=>onAddTransaction('income')}><IconPlus width="24" height="24"/>Income</button>
         <button onClick={()=>onNavigate?.('goals')}><IconTarget width="24" height="24"/>Goals</button>
-        <button onClick={()=>onNavigate?.('health')}><IconHeartPulse width="24" height="24"/>Health</button>
         <button onClick={()=>onNavigate?.('habits')}><IconCalendarCheck width="24" height="24"/>Habits</button>
         <button onClick={()=>onNavigate?.('diary')}><IconBook width="24" height="24"/>Diary</button>
       </div>
@@ -876,7 +872,7 @@ export function Home({
               <SymbolIcon name="PartyPopper"/> Daily Streak Reward Unlocked!
             </div>
             <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-              +25 Rupee Riser XP credited! Keep the flame alive!
+              +25 Rupee Raiser XP credited! Keep the flame alive!
             </div>
           </div>
         )}
@@ -1280,110 +1276,6 @@ export function Home({
           </div>
         </div>
 
-        {/* Card 2: Health */}
-        <div
-          onClick={() => onNavigate?.('health')}
-          style={{
-            background: 'var(--bg-card-elevated)',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: 18,
-            padding: '10px',
-            cursor: 'pointer',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            boxShadow: 'var(--shadow-sm)'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <div
-                style={{
-                  width: 18,
-                  height: 18,
-                  borderRadius: '50%',
-                  background: 'rgba(255, 96, 120, 0.18)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'var(--expense-red)'
-                }}
-              >
-                <IconHeartPulse width="11" height="11" />
-              </div>
-              <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-primary)' }}>
-                Health
-              </span>
-            </div>
-            <IconChevronRight width="11" height="11" color="var(--text-secondary)" />
-          </div>
-
-          {/* Today's recorded hydration */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              margin: '6px 0 4px'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <span style={{ fontSize: 12 }}><SymbolIcon name="Droplet"/></span>
-              <div>
-                <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--text-primary)' }}>
-                  {todayHealthLog?.waterGlasses ?? '—'}
-                </div>
-                <div style={{ fontSize: 8, color: 'var(--text-secondary)' }}>glasses</div>
-              </div>
-            </div>
-            <svg width="22" height="22" viewBox="0 0 36 36">
-              <circle cx="18" cy="18" r="14" fill="none" stroke="var(--bg-card-subtle)" strokeWidth="4" />
-              <circle
-                cx="18"
-                cy="18"
-                r="14"
-                fill="none"
-                stroke="var(--teal-accent)"
-                strokeWidth="4"
-                strokeDasharray={`${Math.min(88, ((todayHealthLog?.waterGlasses ?? 0) / 8) * 88)} 100`}
-                strokeLinecap="round"
-              />
-            </svg>
-          </div>
-
-          {/* Today's recorded sleep */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-              <span style={{ fontSize: 12 }}><SymbolIcon name="Moon"/></span>
-              <div>
-                <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--text-primary)' }}>
-                  {todayHealthLog?.sleepHours ?? '—'}
-                </div>
-                <div style={{ fontSize: 8, color: 'var(--text-secondary)' }}>hours sleep</div>
-              </div>
-            </div>
-            <svg width="22" height="22" viewBox="0 0 36 36">
-              <circle cx="18" cy="18" r="14" fill="none" stroke="var(--bg-card-subtle)" strokeWidth="4" />
-              <circle
-                cx="18"
-                cy="18"
-                r="14"
-                fill="none"
-                stroke="var(--soft-amber)"
-                strokeWidth="4"
-                strokeDasharray={`${Math.min(88, ((todayHealthLog?.sleepHours ?? 0) / 8) * 88)} 100`}
-                strokeLinecap="round"
-              />
-            </svg>
-          </div>
-        </div>
-
         {/* Card 3: Habits */}
         <div
           onClick={() => onNavigate?.('habits')}
@@ -1538,7 +1430,7 @@ export function Home({
             type="text"
             value={aiPrompt}
             onChange={(e) => setAiPrompt(e.target.value)}
-            placeholder="Ask Rupee Riser AI anything..."
+            placeholder="Ask Rupee Raiser AI anything..."
             style={{
               flex: 1,
               background: 'transparent',

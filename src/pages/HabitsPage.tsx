@@ -1,3 +1,4 @@
+import {DateNav,useSwipe} from '../components/DateNav'
 import {Landscape} from '../components/Landscape'
 import {FilePicker} from '../components/FilePicker'
 import {SymbolIcon} from '../components/Symbol'
@@ -15,10 +16,11 @@ import type { Habit, HabitTimeOfDay } from '../types'
 import { useToast } from '../components/toast'
 import { Sheet } from '../components/Sheet'
 
-export function HabitsPage() {
+export function HabitsPage({expense,diary}:{expense:()=>void;diary:()=>void}) {
   const all=useHabits()
   const [todayStr,select]=useState(todayISO)
   const month=todayStr.slice(0,7)
+  const swipe=useSwipe(month,select)
   const plan=all.filter(h=>!h.planMonth||h.planMonth===month)
   const habits=plan.filter(h=>scheduled(h,todayStr))
   const previous=all.filter(h=>h.planMonth===shiftMonth(month,-1))
@@ -103,8 +105,8 @@ export function HabitsPage() {
 
   return (
     <div className="page" style={{ paddingBottom: 80 }}>
-      <h2>Habit Garden</h2><PipCard/>
-      <div className="row between"><button aria-label="Previous month" className="btn" onClick={()=>select(shiftMonth(month,-1)+'-01')}>←</button><b>{monthLabel(month)}</b><button aria-label="Next month" className="btn" onClick={()=>select(shiftMonth(month,1)+'-01')}>→</button></div>
+      <h2>Habit Garden</h2><PipCard/><div className="row"><button className="btn" onClick={expense}>+ Expense</button><button className="btn" onClick={diary}>Write in diary</button></div>
+      <DateNav date={todayStr} select={select}/>
       {!plan.some(h=>h.planMonth===month)&&fresh!==month&&<section className="plant-plan">
         <SymbolIcon name="Sprout" size={38}/><h3>A new month, a new garden.</h3>
         {!!previous.length&&<><p>Continue your {monthLabel(shiftMonth(month,-1))} habits? Edit them here without changing last month.</p>
@@ -118,12 +120,12 @@ export function HabitsPage() {
         const count=completed(h.id),target=h.monthlyTarget||20
         return <button type="button" key={h.id} onClick={()=>editor(h)} aria-label={"Edit habit "+h.name}><span key={count}><SymbolIcon name={count>=target?'TreeDeciduous':count>=target/2?'Flower':count?'Sprout':'Vegan'} size={38}/></span>{h.name}<br/>{count}/{target} · Edit</button>
       })}</div>
-      <button className="btn" onClick={()=>select(todayISO())}>Today</button>
+
       <details><summary>Schedule · {todayStr}</summary>
-      <Landscape><div className="days">{monthGrid(month).map(d=>{
-        const scheduledIds=plan.filter(h=>scheduled(h,d.iso)).map(h=>h.id)
+      <Landscape><div className="days" key={month} {...swipe}>{monthGrid(month).map(d=>{
+        const scheduledIds=all.filter(h=>scheduled(h,d.iso)).map(h=>h.id)
         const done=history.filter(l=>l.date===d.iso&&l.completed&&scheduledIds.includes(l.habitId)).length
-        return <button key={d.iso} data-progress={!scheduledIds.length?'off':done===scheduledIds.length?'complete':done?'partial':d.iso<todayISO()?'missed':'due'} aria-pressed={d.iso===todayStr} onClick={()=>select(d.iso)}>{d.day}<br/>{scheduledIds.length?done+'/'+scheduledIds.length:'–'}</button>
+        return <button aria-current={d.iso===todayISO()?'date':undefined} key={d.iso} data-progress={!scheduledIds.length?'off':done===scheduledIds.length?'complete':done?'partial':d.iso<todayISO()?'missed':'due'} aria-pressed={d.iso===todayStr} onClick={()=>select(d.iso)}>{d.day}<br/>{scheduledIds.length?done+'/'+scheduledIds.length:'–'}</button>
       })}</div></Landscape></details>
       <details open><summary>Reward streak and gifts</summary><StreakCard /></details>
 
@@ -133,7 +135,7 @@ export function HabitsPage() {
           <div>
             <div style={{ fontSize: 16, fontWeight: 800 }}>{todayStr} · Scheduled habits</div>
             <div className="dim" style={{ fontSize: 12 }}>
-              {completedCount} of {habits.length} completed
+              {completedCount} of {habits.length} completed {todayStr<todayISO()?' · '+(habits.length-completedCount)+' missed':''}
             </div>
           </div>
           <span
@@ -355,7 +357,7 @@ export function HabitsPage() {
       {addOpen && (
         <AddHabitSheet initial={editing}
           schedule={<><label>Monthly target <input className="input" required type="number" min="1" max="31" value={target} onChange={e=>setTarget(+e.target.value)}/></label>
-          <div className="days">{'SMTWTFS'.split('').map((d,i)=><button type="button" key={i} aria-pressed={days.includes(i)} onClick={()=>setDays(days.includes(i)?days.length>1?days.filter(n=>n!==i):days:[...days,i])}>{d}</button>)}</div></>}
+          <div className="days" key={month} {...swipe}>{'SMTWTFS'.split('').map((d,i)=><button type="button" key={i} aria-pressed={days.includes(i)} onClick={()=>setDays(days.includes(i)?days.length>1?days.filter(n=>n!==i):days:[...days,i])}>{d}</button>)}</div></>}
           onClose={() => setAddOpen(false)}
           onAdd={async (input) => {
             const changes={...input,monthlyTarget:target,weekdays:days}

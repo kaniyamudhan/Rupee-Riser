@@ -1,4 +1,3 @@
-import {android,native} from './Native'
 import {SymbolIcon} from '../components/Symbol'
 import { useState } from 'react'
 import {useAppSettings} from '../theme'
@@ -17,7 +16,6 @@ export function OnboardingModal({ currentSettings, onComplete }: Props) {
   const toast = useToast()
   const [userName, setUserName] = useState(currentSettings.userName && currentSettings.userName !== 'Raiser' ? currentSettings.userName : '')
   const [avatar, setAvatar] = useState(currentSettings.avatarUrl ?? 'Bird')
-  const [tracking,track]=useState(false)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -36,9 +34,8 @@ export function OnboardingModal({ currentSettings, onComplete }: Props) {
         avatarUrl: avatar,
         hasCompletedOnboarding: true
       })
-      toast.show(` Welcome to Rupee Riser, ${trimmedName}!`)
+      toast.show(` Welcome to Rupee Raiser, ${trimmedName}!`)
       onComplete()
-      if(android&&tracking)await native.access({defaults:true}).catch(()=>toast.show("Open notification access in Android Settings."))
     } finally {
       setSaving(false)
     }
@@ -60,12 +57,12 @@ export function OnboardingModal({ currentSettings, onComplete }: Props) {
       >
         <img
           src="/logo.png"
-          alt="Rupee Riser Mascot"
+          alt="Rupee Raiser Mascot"
           style={{ width: 72, height: 72, borderRadius: 'var(--radius-lg)', margin: '0 auto 12px' }}
         />
 
         <h2 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 6px', color: 'var(--text-primary)' }}>
-          Welcome to Rupee Riser
+          Welcome to Rupee Raiser
         </h2>
         <p className="dim" style={{ fontSize: 13, margin: '0 0 20px', lineHeight: 1.45 }}>
           Your mindful personal finance, daily habit streaks, and financial sanctuary.
@@ -135,10 +132,6 @@ export function OnboardingModal({ currentSettings, onComplete }: Props) {
 
         </div>
 
-        {android&&<div className="setup-alerts">
-          <label className="quest-option"><span>Set up payment alerts</span><input type="checkbox" checked={tracking} onChange={e=>track(e.target.checked)}/></label>
-          <small>Optional. Android grants broad notification access. Select Rupee Riser on the next screen to allow it once. Truecaller, your messaging app and supported payment apps are enabled together. Payments stay on this device. Change sources in Smart Inbox.</small>
-        </div>}
         <button
           type="button"
           className="btn btn-primary"

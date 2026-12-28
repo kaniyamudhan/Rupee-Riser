@@ -14,6 +14,7 @@ export type AccountType =
 export type CategoryKind = 'expense' | 'income'
 
 export interface Account {
+  icon?: AccountType
   id: string
   name: string
   type: AccountType
@@ -70,6 +71,7 @@ export type ThemeMode = 'light' | 'dark' | 'system'
 
 export interface AppSettings {
   personality?:string
+  pipLanguage?:string
   primaryAccountId?:string
   currency: string
   theme: ThemeMode
@@ -175,6 +177,7 @@ export interface HabitLog {
 
 // Module E: Streaks, Points & Daily Rewards
 export interface DailyStreakState {
+  activityDates?:string[]
   id: string // 'main'
   currentStreak: number
   bestStreak: number

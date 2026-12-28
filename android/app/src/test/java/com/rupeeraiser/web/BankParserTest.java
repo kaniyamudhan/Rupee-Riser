@@ -21,7 +21,7 @@ public class BankParserTest {
         }
     }
     @Test public void reject(){
-        for(String flag:new String[]{"OTP","pending","unsuccessful","failed","PIN","not debited","balance","verification"})
+        for(String flag:new String[]{"OTP","CVV","login code","auth code","UPIPIN","pass code","pending","unsuccessful","failed","PIN","not debited","balance","verification"})
             assertNull(BankParser.parse(flag+" paid ₹1"));
         assertNull(BankParser.parse("Debited. Available balance ₹1000"));
     }

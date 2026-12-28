@@ -2,7 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <queries>
+        <intent><action android:name="android.speech.RecognitionService"/></intent>
         <intent><action android:name="android.provider.Telephony.SMS_DELIVER"/></intent>
     </queries>
     <application
@@ -27,6 +29,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+            </intent-filter>
         </activity>
 
         <provider
@@ -38,27 +45,27 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
-        <receiver android:name=".Widgets$Finance" android:exported="false" android:label="Rupee Riser · Finance">
+        <receiver android:name=".Widgets$Finance" android:exported="false" android:label="Rupee Raiser · Finance">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/finance_widget"/>
         </receiver>
-        <receiver android:name=".Widgets$Habits" android:exported="false" android:label="Rupee Riser · Habits">
+        <receiver android:name=".Widgets$Habits" android:exported="false" android:label="Rupee Raiser · Habits">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/habits_widget"/>
         </receiver>
-        <receiver android:name=".Widgets$Goals" android:exported="false" android:label="Rupee Riser · Goals">
+        <receiver android:name=".Widgets$Goals" android:exported="false" android:label="Rupee Raiser · Goals">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/goals_widget"/>
         </receiver>
-        <receiver android:name=".Widgets$Quick" android:exported="false" android:label="Rupee Riser · Quick">
+        <receiver android:name=".Widgets$Quick" android:exported="false" android:label="Rupee Raiser · Quick">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/quick_widget"/>
         </receiver>
-        <receiver android:name=".Companion" android:exported="false" android:label="Rupee Riser · Pip">
+        <receiver android:name=".Companion" android:exported="false" android:label="Rupee Raiser · Pip">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/><action android:name="android.intent.action.DATE_CHANGED"/><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/pip"/>
         </receiver>
-        <service android:name=".BankListener" android:label="Rupee Riser • Payment review" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="false">
+        <service android:name=".BankListener" android:label="Rupee Raiser • Payment review" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="false">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
         </service>
     </application>

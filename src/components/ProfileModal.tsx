@@ -63,16 +63,16 @@ export function ProfileModal({ onClose, onNavigate }: Props) {
 
   async function handleShareApp() {
     const appUrl = window.location.origin
-    const shareMessage = `Hey! I'm using Rupee Riser to track my expenses, build better habits, and maintain daily streaks. Try it here: ${appUrl}`
+    const shareMessage = `Hey! I'm using Rupee Raiser to track my expenses, build better habits, and maintain daily streaks. Try it here: ${appUrl}`
     const shareData = {
-      title: 'Rupee Riser — Smart Finance & Daily Growth',
+      title: 'Rupee Raiser — Smart Finance & Daily Growth',
       text: shareMessage,
       url: appUrl
     }
     try {
       if (navigator.share && navigator.canShare && navigator.canShare(shareData)) {
         await navigator.share(shareData)
-        toast.show(' Thanks for sharing Rupee Riser!')
+        toast.show(' Thanks for sharing Rupee Raiser!')
       } else {
         await navigator.clipboard.writeText(shareMessage)
         toast.show(' Share message and link copied to clipboard!')
@@ -88,7 +88,6 @@ export function ProfileModal({ onClose, onNavigate }: Props) {
     { id: 'budgets', title: 'Budgets', desc: 'Category monthly limits', icon: 'ChartPie', color: '#EF4444' },
     { id: 'assets', title: 'Accounts', desc: 'Bank, UPI & cash accounts', icon: 'BriefcaseBusiness', color: '#10B981' },
     { id: 'bills', title: 'Bills', desc: 'Recurring subscriptions', icon: 'AlarmClock', color: '#F59E0B' },
-    { id: 'health', title: 'Wellness', desc: 'Water, sleep, mood, workout', icon: 'Leaf', color: '#059669' },
     { id: 'diary', title: 'Daily Diary', desc: 'Nightly journal quest & notes', icon: 'BookOpen', color: '#F59E0B' },
     { id: 'vault', title: 'Vault', desc: 'Secure PDF & documents', icon: 'ShieldCheck', color: '#235442' },
     { id: 'badges', title: 'Rewards', desc: 'Badges & points ledger', icon: 'Trophy', color: '#EAB308' },

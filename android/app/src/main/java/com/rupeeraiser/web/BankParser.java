@@ -8,24 +8,27 @@ final class BankParser {
         return match.find()?match.group().toUpperCase(Locale.ROOT):"";
     }
     static boolean relevant(String text){
-        return text.matches("(?is).*(₹|\\binr|\\brs[. ]|upi|debit|credit).*");
+        return text.matches("(?is).*(₹|\\b(?:inr|usd|gbp|eur|aud|cad|sgd)|\\brs[. ]|upi|debit|credit).*");
     }
     static Map<String,String> parse(String raw){
+        if(raw==null||raw.length()>4096||raw.matches("(?is).*(?:pass.?word|pass.?code|\\bpin\\b|upi.?pin|cvv|cvc|security.?code|auth.?code|login.?code|access.?code|verification|one.?time|otp|[0-9]{6} is your code).*"))return null;
         String s=raw.toLowerCase(Locale.ROOT).replaceAll("\\s+"," ");
         if(s.matches("(?s).*(otp|password|\\bpin\\b|verification|security code|one.time|authenticat|limit|unsent|failed|declined|unsuccessful|pending|request|balance only|offer|cashback|processing|due|scheduled|will be|attempt|initiat|cancelled|\\bnot\\b(?! (?:you|done by you|share|authorized by you)\\b)|passcode|promo|collect|mandate).*"))return null;
         s=s.split("\\b(?:avl|available|balance|bal\\b)",2)[0];
         if(s.matches(".*(?:upi|a/c|acct|account).*"))
             s=s.replaceFirst("\\b(debited|credited) by (?=\\d)","$1 by INR ");
         s=s.replaceAll("\\b(debit|credit) card\\b","card");
-        Matcher value=Pattern.compile("(?:₹|\\brs[.]?|\\binr)\\s*([0-9][0-9,]*(?:[.]\\d{1,2})?)(?![0-9.,]\\d)").matcher(s);
+        Matcher value=Pattern.compile("(?:₹|\\brs[.]?|\\b(?:inr|usd|gbp|eur|aud|cad|sgd))\\s*([0-9][0-9,]*(?:[.]\\d{1,2})?)(?![0-9.,]\\d)").matcher(s);
         if(!value.find())return null;
         String amount=value.group(1);
+        String code=value.group().substring(0,Math.min(3,value.group().length())).toUpperCase(Locale.ROOT);
         if(value.find()||!amount.matches("(?:\\d+|\\d{1,3}(?:,\\d{2,3})*,\\d{3})(?:[.]\\d{1,2})?"))return null;
         boolean debit=s.matches("(?s).*\\b(debit(?:ed)?|transferred|spent|sent|paid|withdrawn)\\b.*");
         boolean credit=s.matches("(?s).*\\b(credit(?:ed)?|refund(?:ed)?|reversal|received|reversed)\\b.*");
         if(debit&&credit&&s.matches(".*debited.*(?:and|&) .*credited.*"))credit=false;
         if(debit==credit)return null;
             Map<String,String> event=new LinkedHashMap<>();
+            if(code.matches("USD|GBP|EUR|AUD|CAD|SGD"))event.put("currency",code);
             event.put("amount",amount.replace(",",""));
             double n=Double.parseDouble(event.get("amount"));
             if(n<=0||n>1e12)return null;

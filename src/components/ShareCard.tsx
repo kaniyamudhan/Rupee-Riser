@@ -5,11 +5,11 @@ export function ShareCard() {
   const toast = useToast()
 
   const appUrl = window.location.origin
-  const shareMessage = `Hey! I'm using Rupee Riser to track my expenses, build better habits, and maintain daily streaks. Try it here: ${appUrl}`
+  const shareMessage = `Hey! I'm using Rupee Raiser to track my expenses, build better habits, and maintain daily streaks. Try it here: ${appUrl}`
 
   async function handleShare() {
     const shareData = {
-      title: 'Rupee Riser — Smart Finance & Daily Growth',
+      title: 'Rupee Raiser — Smart Finance & Daily Growth',
       text: shareMessage,
       url: appUrl
     }
@@ -17,7 +17,7 @@ export function ShareCard() {
     try {
       if (navigator.share && navigator.canShare && navigator.canShare(shareData)) {
         await navigator.share(shareData)
-        toast.show(' Thanks for sharing Rupee Riser!')
+        toast.show(' Thanks for sharing Rupee Raiser!')
       } else {
         await navigator.clipboard.writeText(shareMessage)
         toast.show(' Share message and link copied to clipboard!')
@@ -38,10 +38,10 @@ export function ShareCard() {
 
   return (
     <div className="share-card" style={{ background: '#0C252B', border: '1px solid rgba(0, 229, 163, 0.2)' }}>
-      <img src="/logo.png" alt="Rupee Riser logo" className="share-card-mascot" />
+      <img src="/logo.png" alt="Rupee Raiser logo" className="share-card-mascot" />
 
       <div className="share-card-content">
-        <div className="share-card-title" style={{ color: '#E0F2FE' }}>Share Rupee Riser</div>
+        <div className="share-card-title" style={{ color: '#E0F2FE' }}>Share Rupee Raiser</div>
         <div className="share-card-sub" style={{ color: '#94A3B8' }}>
           Help your friends build better money habits and grow daily streaks.
         </div>

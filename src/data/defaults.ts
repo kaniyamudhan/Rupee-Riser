@@ -103,7 +103,7 @@ export function buildDefaultBadges(): Badge[] {
     {
       id: 'first_transaction',
       title: 'First ledger entry',
-      description: 'Log your very first transaction in Rupee Riser',
+      description: 'Log your very first transaction in Rupee Raiser',
       icon: 'Coins',
       unlocked: false
     },

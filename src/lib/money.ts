@@ -7,7 +7,7 @@ export function formatMoney(amount: number, currency = 'INR', locale = 'en-IN'):
       minimumFractionDigits: 0
     }).format(amount)
   } catch {
-    return `₹${amount.toLocaleString('en-IN')}`
+    return `${currency} ${amount.toLocaleString()}`
   }
 }
 

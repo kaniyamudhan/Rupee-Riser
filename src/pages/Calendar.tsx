@@ -1,3 +1,5 @@
+import {Sessions,useSessions} from '../components/Sessions'
+import {DateNav,useSwipe} from '../components/DateNav'
 import {db} from "../db"
 import {engage} from "../data/activity"
 import {useLiveQuery} from "dexie-react-hooks"
@@ -15,12 +17,12 @@ interface Props {
   month: string
   currency: string
   locale: string
-  onToday:()=>void
+  onMonth:(month:string)=>void
   onEdit: (txn: Txn) => void
   onAddForDate?: (date: string) => void
 }
 
-export function Calendar({ onToday,month, currency, locale, onEdit, onAddForDate }: Props) {
+export function Calendar({ onMonth,month, currency, locale, onEdit, onAddForDate }: Props) {
   const all = useTransactions()
   const [account,choose]=useState('')
   const [category,filter]=useState('')
@@ -32,6 +34,10 @@ export function Calendar({ onToday,month, currency, locale, onEdit, onAddForDate
   const today = todayISO()
   const [selected, setSelected] = useState<string>(today.startsWith(month)?today:month+'-01')
 
+  const sessions=useSessions()
+  const marked=new Set(sessions.map(r=>r.date))
+  function pick(d:string){setSelected(d);onMonth(d.slice(0,7))}
+  const swipe=useSwipe(month,pick)
   const days = useMemo(() => monthGrid(month), [month])
   const daily = useMemo(() => dailyTotals(txns, month), [txns, month])
   const totals = useMemo(() => monthTotals(txns, month), [txns, month])
@@ -70,7 +76,7 @@ export function Calendar({ onToday,month, currency, locale, onEdit, onAddForDate
 
   return (
     <div className="page">
-      <div className="filters"><button className="btn" onClick={()=>{onToday();setSelected(today)}}>Today</button><select aria-label="Account" value={account} onChange={e=>choose(e.target.value)}><option value="">All accounts</option>{accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select>
+      <div className="filters"><select aria-label="Account" value={account} onChange={e=>choose(e.target.value)}><option value="">All accounts</option>{accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select>
       <select aria-label="Category" value={category} onChange={e=>filter(e.target.value)}><option value="">All categories</option>{categories.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select>
       <button className="btn" onClick={()=>{choose('');filter('')}}>Reset</button></div>
       {/* Gamified Calendar Hero Banner */}
@@ -131,12 +137,12 @@ export function Calendar({ onToday,month, currency, locale, onEdit, onAddForDate
 
       {/* Real Visual Interactive Calendar Grid */}
       <div className="card" style={{ padding: '10px 12px 14px' }}>
-        <Landscape><div className="cal-head">
+        <DateNav date={selected} select={pick}/><Landscape><div className="cal-head">
           {weekdays.map((w) => (
             <div key={w}>{w}</div>
           ))}
         </div>
-        <div className="cal-grid">
+        <div className="cal-grid" key={month} {...swipe}>
           {days.map((d) => {
             const v = daily.get(d.iso)
             const completedHabits = habitsByDate.get(d.iso) ?? 0
@@ -150,10 +156,10 @@ export function Calendar({ onToday,month, currency, locale, onEdit, onAddForDate
                 className={`cal-cell ${d.inMonth ? '' : 'out'} ${d.iso === today ? 'today' : ''} ${
                   d.iso === selected ? 'selected' : ''
                 }`}
-                onClick={() => setSelected(d.iso)}
+                onClick={() => pick(d.iso)}
               >
                 <div className="row between" style={{ width: '100%', padding: '0 3px' }}>
-                  <span className="dnum">{d.day}{v?' · '+v.count:''}</span>
+                  <span className="dnum">{d.day}{marked.has(d.iso)?' ◷':''}{v?' · '+v.count:''}</span>
                   {completedHabits > 0 && (
                     <span style={{ fontSize: 8, color: 'var(--primary-purple)' }} title={`${completedHabits} habits completed`}>
                       <SymbolIcon name="Zap"/>
@@ -170,7 +176,7 @@ export function Calendar({ onToday,month, currency, locale, onEdit, onAddForDate
               </button>
             )
           })}
-        </div></Landscape>
+        </div></Landscape><Sessions date={selected} rows={sessions}/>
       </div>
 
       {/* Selected Day Transaction Breakdown */}
@@ -210,7 +216,7 @@ export function Calendar({ onToday,month, currency, locale, onEdit, onAddForDate
             </div>
           </div>
 
-          {selected===today&&<button className="btn" disabled={!!reviewed} onClick={()=>db.transaction("rw",db.settings,()=>engage("review",today))}>{reviewed?"Reviewed today ✓":"Finish today’s financial review"}</button>}
+          {selected===today&&<button className="btn" disabled={!!reviewed} onClick={()=>db.transaction("rw",db.settings,db.streaks,db.pointTransactions,()=>engage("review",today))}>{reviewed?"Reviewed today ✓":"Finish today’s financial review"}</button>}
           {selectedTxns.length === 0 ? (
             <div className="empty" style={{ padding: '24px 0' }}>
               <span><SymbolIcon name="Leaf"/></span>

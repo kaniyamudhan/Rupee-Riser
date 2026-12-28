@@ -5,8 +5,10 @@ source scripts/env.sh
 bin="$ANDROID_HOME/build-tools/35.0.0"
 for flavor in personal standard; do
     apk="android/app/build/outputs/apk/$flavor/debug/app-$flavor-debug.apk"
-    if [[ "$flavor" == standard ]]; then apk="downloads/Rupee-Riser-3.3.apk"; fi
     stat --format='%y %s %n' "$apk"
+    sha256sum "$apk"
+    "$bin/aapt" dump badging "$apk" | sed -n "1p"
+    unzip -Z1 "$apk" | grep companion_preview
     "$bin/apksigner" verify --print-certs "$apk" | grep 'certificate SHA-256'
     manifest=$("$bin/aapt" dump xmltree "$apk" AndroidManifest.xml)
     for component in BankListener Companion; do grep -Fq "com.rupeeraiser.web.$component" <<<"$manifest"; done

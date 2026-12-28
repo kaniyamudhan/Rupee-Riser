@@ -1,8 +1,10 @@
+import {Dictate} from '../components/Dictate'
+import {DateNav,useSwipe} from '../components/DateNav'
 import {Landscape} from '../components/Landscape'
 import {useEffect,useRef,useState} from 'react'
 import {useDiaryNotes,useVaultDocs} from '../data/useLive'
 import {saveDiaryNote,deleteDiaryNote} from '../data/mutations'
-import {todayISO,monthGrid,shiftDay,shiftMonth,monthLabel} from '../lib/date'
+import {todayISO,monthGrid,monthLabel} from '../lib/date'
 import {uid} from '../lib/id'
 import {confirmAction} from '../lib/dialog'
 import type {DailyDiaryNote,DiaryMood} from '../types'
@@ -19,8 +21,10 @@ export function DiaryPage(){
   const [search,query]=useState('')
   const {date,id}=draft
   const month=date.slice(0,7)
+  const swipe=useSwipe(month,open)
   const marked=new Set(notes.map(n=>n.date))
   const entries=notes.filter(n=>n.date===date)
+  const editor=useRef<HTMLTextAreaElement>(null)
   const current=useRef(draft)
   const pending=useRef<Draft>()
   const timer=useRef<number>()
@@ -77,20 +81,24 @@ export function DiaryPage(){
   },[])
   return <div className="page cottage journal">
     <h2>Diary Cottage</h2>
-    <div className="journal-nav">
-      <button className="btn" onClick={()=>open(shiftDay(date,-1))}>← Prev</button>
-      <input aria-label="Diary date" className="input" style={{width:155}} type="date" value={date} onChange={e=>e.target.value&&open(e.target.value)}/>
-      <button className="btn" onClick={()=>open(shiftDay(date,1))}>Next →</button>
-    </div>
+    <DateNav date={date} select={open} label="Diary date"/>
     <details><summary>{monthLabel(month)} · Calendar</summary>
-      <div className="row between">{[-1,1].map(n=><button key={n} className="btn" onClick={()=>open(shiftMonth(month,n)+'-01')}>{monthLabel(shiftMonth(month,n))}</button>)}</div>
-      <Landscape><div className="days">{'SMTWTFS'.split('').map((c,i)=><b key={i}>{c}</b>)}
-      {monthGrid(month).map(d=><button key={d.iso} aria-label={d.iso} aria-pressed={date===d.iso} onClick={()=>open(d.iso)}>{d.day}{marked.has(d.iso)?' •':''}</button>)}</div></Landscape>
+      <Landscape><div className="days" key={month} {...swipe}>{'SMTWTFS'.split('').map((c,i)=><b key={i}>{c}</b>)}
+      {monthGrid(month).map(d=><button aria-current={d.iso===todayISO()?'date':undefined} key={d.iso} aria-label={d.iso} aria-pressed={date===d.iso} onClick={()=>open(d.iso)}>{d.day}{marked.has(d.iso)?' •':''}</button>)}</div></Landscape>
     </details>
-    <button className="btn" onClick={()=>open(today)}>Today</button>
+
     <section className="card notebook">
       <input aria-label="Entry title" className="input" placeholder="Optional title" value={draft.title||''} onChange={e=>edit({title:e.target.value})}/>
-      <textarea aria-label="Diary entry" className="input" rows={5} placeholder="What will you remember about this day?" value={draft.body} onChange={e=>edit({body:e.target.value})}/>
+      <textarea ref={editor} aria-label="Diary entry" className="input" rows={5} placeholder="What will you remember about this day?" value={draft.body} onChange={e=>edit({body:e.target.value})}/>
+      <Dictate key={id+date} insert={text=>{
+        if(current.current.id!==id||current.current.date!==date)return
+        const pos=editor.current?.selectionStart??draft.body.length
+        const before=draft.body.slice(0,pos),after=draft.body.slice(pos)
+        const prefix=before+(/\S$/.test(before)?' ':'')+text
+        edit({body:prefix+(/^\S/.test(after)?' ':'')+after})
+        editor.current?.focus()
+        queueMicrotask(()=>editor.current?.setSelectionRange(prefix.length,prefix.length))
+      }}/>
       <select aria-label="Mood" value={draft.mood||''} onChange={e=>edit({mood:e.target.value as DiaryMood||undefined})}><option value="">Mood</option>{moods.map(m=><option key={m}>{m}</option>)}</select>
       <details><summary>Tags</summary>
         <input className="input" placeholder="Tags" value={draft.tags||''} onChange={e=>edit({tags:e.target.value})}/>

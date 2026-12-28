@@ -1,11 +1,11 @@
 import {PrimaryAccount} from '../components/PrimaryAccount'
-import {SymbolIcon} from '../components/Symbol'
+import {AccountArt,art} from '../components/AccountArt'
 import {confirmAction} from '../lib/dialog'
 import { useMemo, useState } from 'react'
 import { Sheet } from '../components/Sheet'
 import { useAccounts, useTransactions } from '../data/useLive'
 import { addAccount, deleteAccount, updateAccount } from '../data/mutations'
-import { accountBalances } from '../lib/calc'
+import { accountBalances, netWorth as calculateWorth } from '../lib/calc'
 import { ASSET_TYPES, ACCOUNT_TYPE_LABELS, LIABILITY_TYPES } from '../data/defaults'
 import { formatMoney } from '../lib/money'
 import { useToast } from '../components/toast'
@@ -30,9 +30,10 @@ export function Assets({ currency, locale }: Props) {
     (a) => !ASSET_TYPES.includes(a.type) && !LIABILITY_TYPES.includes(a.type)
   )
 
-  const assetTotal = assets.reduce((s, a) => s + Math.max(0, balances.get(a.id) ?? 0), 0)
-  const liabilityTotal = liabilities.reduce((s, a) => s + Math.abs(balances.get(a.id) ?? 0), 0)
-  const netWorth = assetTotal - liabilityTotal
+  const active=accounts.filter(a=>!a.archived)
+  const assetTotal=active.reduce((n,a)=>n+Math.max(0,balances.get(a.id)??0),0)
+  const liabilityTotal=active.reduce((n,a)=>n-Math.min(0,balances.get(a.id)??0),0)
+  const netWorth=calculateWorth(accounts,txns)
 
   return (
     <div className="page">
@@ -117,11 +118,11 @@ function AccountList({
       </div>
       {items.map((a) => {
         const bal = balances.get(a.id) ?? 0
-        const isLiability = LIABILITY_TYPES.includes(a.type)
+
         return (
           <button key={a.id} className="txn-row" onClick={() => onEdit(a)}>
             <span className="txn-icon" style={{ background: `${a.color}22` }}>
-              <SymbolIcon name={isLiability?'CreditCard':'Landmark'}/>
+              <AccountArt type={a.icon&&TYPES.includes(a.icon)?a.icon:a.type}/>
             </span>
             <span className="txn-main">
               <span className="txn-title">{a.name}{a.archived?' (archived)':''}</span>
@@ -164,19 +165,21 @@ function AccountSheet({
   const toast=useToast()
   const [name, setName] = useState(account?.name ?? '')
   const [type, setType] = useState<AccountType>(account?.type ?? 'cash')
-  const [opening, setOpening] = useState(account ? String(account.openingBalance) : '0')
+  const [icon,setIcon]=useState(account?.icon)
+  const [opening, setOpening] = useState(account ? String(LIABILITY_TYPES.includes(account.type)?Math.abs(account.openingBalance):account.openingBalance) : '0')
   const [color, setColor] = useState(account?.color ?? COLORS[0]!)
 
   const canSave = name.trim().length > 0
 
   async function save() {
     if (!canSave) return
-    const openingBalance = Number(opening.replace(',', '.'))
+    const amount = Number(opening.replace(',', '.'))
+    const openingBalance=LIABILITY_TYPES.includes(type)?-Math.abs(amount):amount
     if(!Number.isFinite(openingBalance))return toast.show('Enter a valid opening balance')
     if (account) {
-      await updateAccount(account.id, { name: name.trim(), type, openingBalance, color })
+      await updateAccount(account.id, { name: name.trim(), type, icon, openingBalance, color })
     } else {
-      await addAccount({ name: name.trim(), type, openingBalance, color, currency })
+      await addAccount({ name: name.trim(), type, icon, openingBalance, color, currency })
     }
     onClose()
   }
@@ -189,16 +192,15 @@ function AccountSheet({
       </div>
       <div className="field">
         <label>Type</label>
-        <select aria-label="Account type" className="input" value={type} onChange={(e) => setType(e.target.value as AccountType)}>
-          {TYPES.map((t) => (
-            <option key={t} value={t}>
-              {ACCOUNT_TYPE_LABELS[t]}
-            </option>
-          ))}
-        </select>
+        <div className="account-art" role="group" aria-label="Account type">
+          {TYPES.map(t=><button type="button" key={t} aria-pressed={t===type} onClick={()=>setType(t)}>
+            <AccountArt type={t}/><strong>{t===type?'✓ ':''}{ACCOUNT_TYPE_LABELS[t]}</strong><small>{art[t][0]}</small>
+          </button>)}
+        </div>
+        {type==='card'&&<small>For a debit card, use its bank account directly. Enter only credit debt here.</small>}
       </div>
       <div className="field">
-        <label>Opening balance</label>
+        <label>{LIABILITY_TYPES.includes(type)?'Opening debt (amount owed)':'Opening balance'}</label>
         <input
           className="input"
           inputMode="decimal"
@@ -207,11 +209,14 @@ function AccountSheet({
         />
       </div>
       <div className="field">
+        <details><summary>Account icon</summary>
+          <div className="account-art icons">{TYPES.map(t=><button type="button" key={t} aria-label={ACCOUNT_TYPE_LABELS[t]+' icon'} aria-pressed={t===(icon||type)} onClick={()=>setIcon(t)}><AccountArt type={t}/></button>)}</div>
+        </details>
         <label>Color</label>
         <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
           {COLORS.map((c) => (
             <button
-              key={c}
+              key={c} aria-label={"Color "+c} aria-pressed={c===color}
               type="button"
               onClick={() => setColor(c)}
               style={{

@@ -10,11 +10,11 @@ import type {
   VaultDoc
 } from '../types'
 import { round2, sum } from './money'
-import { shiftDay, toISO, todayISO } from './date'
+import { shiftDay, todayISO } from './date'
 
 export function accountBalances(accounts: Account[], txns: Txn[]): Map<string, number> {
   const map = new Map<string, number>()
-  for (const a of accounts) map.set(a.id, Math.round(a.openingBalance*100))
+  for (const a of accounts) map.set(a.id, Math.round((a.type==='loan'||a.type==='card'?-Math.abs(a.openingBalance):a.openingBalance)*100))
   for (const t of txns) {
     if (t.type === 'expense') {
       map.set(t.accountId, (map.get(t.accountId) ?? 0) - Math.round(t.amount*100))
@@ -153,11 +153,6 @@ export function getAuthoritativeMetrics(params: {
     accounts = [],
     categories = [],
     streak,
-    habitLogs = [],
-    healthLogs = [],
-    diaryNotes = [],
-    goalContributions = [],
-    vaultDocs = [],
     month,
     today = todayISO()
   } = params
@@ -174,13 +169,7 @@ export function getAuthoritativeMetrics(params: {
   const totalBalance = netWorth(accounts, txns)
 
   // 3. Authoritative Streak State
-  const hasActivityOn = (date: string) =>
-    txns.some((t) => t.date === date) ||
-    habitLogs.some((log) => log.date === date && log.completed) ||
-    healthLogs.some((log) => log.date === date) ||
-    diaryNotes.some((note) => note.date === date) ||
-    goalContributions.some((contribution) => contribution.date === date) ||
-    vaultDocs.some((doc) => toISO(new Date(doc.createdAt)) === date)
+  const hasActivityOn=(date:string)=>!!streak?.activityDates?.includes(date)
   const currentStreak =
     streak && hasActivityOn(streak.lastActivityDate) ? streak.currentStreak : 0
   const bestStreak = streak?.bestStreak ?? currentStreak

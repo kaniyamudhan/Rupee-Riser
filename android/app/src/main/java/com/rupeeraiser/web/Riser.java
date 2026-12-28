@@ -93,6 +93,20 @@ public class Riser extends Plugin {
             call.resolve();
         }catch(ActivityNotFoundException e){call.reject("Open notification access in Android Settings");}
     }
+    @PluginMethod public void pickSource(PluginCall call){
+        Intent apps=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        Intent picker=new Intent(Intent.ACTION_PICK_ACTIVITY).putExtra(Intent.EXTRA_INTENT,apps);
+        try{startActivityForResult(call,picker,"pickedApp");}
+        catch(RuntimeException unavailable){call.reject("Use the package field instead");}
+    }
+    @ActivityCallback private void pickedApp(PluginCall call,androidx.activity.result.ActivityResult result){
+        if(call==null)return;
+        Intent data=result.getData();
+        JSObject choice=new JSObject();
+        if(result.getResultCode()==android.app.Activity.RESULT_OK&&data!=null&&data.getComponent()!=null)
+            choice.put("pkg",data.getComponent().getPackageName());
+        call.resolve(choice);
+    }
     @PluginMethod public void selectSource(PluginCall call){
         String pkg=call.getString("pkg","");
         if(!pkg.matches("[A-Za-z][A-Za-z0-9_]*(?:[.][A-Za-z0-9_]+)+")){call.reject("Unsupported app");return;}
@@ -138,6 +152,12 @@ public class Riser extends Plugin {
     @PluginMethod public void snapshot(PluginCall call){
         try{LocalStore.put(getContext(),"snapshot",call.getData().toString());Widgets.refresh(getContext());call.resolve();}
         catch(Exception e){call.reject("Widget refresh failed");}
+    }
+    @PluginMethod public void sharedPayment(PluginCall call){
+        JSObject fields=((MainActivity)getActivity()).takeShared();
+        JSObject result=new JSObject();
+        if(fields!=null)result.put("payment",fields);
+        call.resolve(result);
     }
     @PluginMethod public void drain(PluginCall call){
         JSArray events=new JSArray();

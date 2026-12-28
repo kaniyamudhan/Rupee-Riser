@@ -32,7 +32,7 @@ cd android
 ./gradlew :app:assembleStandardRelease :app:assemblePersonalDebug --console=plain
 ```
 
-Gradle selects the SMS capability by source set. Standard release produces an unsigned APK under `android/app/build/outputs/apk/standard/release/`. Sign your own local build with your own Android key outside the repository. Never commit the key or its password. Personal debug includes the restricted SMS permissions. A locally signed build cannot update another signer's installation. Preserve backups and use a separate test profile or device.
+Gradle selects SMS by source set. For the signed APKs and bundle, follow the [release signing guide](../RELEASE_SIGNING_GUIDE.md) and [variant reference](../BUILD_VARIANTS.md).
 
 ## Device acceptance
 

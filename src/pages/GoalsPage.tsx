@@ -384,7 +384,7 @@ function AddGoalSheet({goal,
         </div>
 
         <div>
-          <label className="label">Target Amount (₹)</label>
+          <label className="label">Target Amount</label>
           <input
             className="input"
             style={{ width: '100%', fontSize: 18, fontWeight: 700 }}
@@ -625,7 +625,7 @@ function ContributeGoalSheet({
         </div>
 
         <div>
-          <label className="label">Contribution Amount (₹)</label>
+          <label className="label">Contribution Amount</label>
           <input
             className="input"
             type="number"
@@ -646,7 +646,7 @@ function ContributeGoalSheet({
               className="chip"
               onClick={() => setAmount(String(v))}
             >
-              +₹{v}
+              +{formatMoney(v,currency,locale)}
             </button>
           ))}
         </div>

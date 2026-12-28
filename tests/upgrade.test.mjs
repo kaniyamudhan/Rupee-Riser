@@ -61,3 +61,11 @@ const tiny=parseAlert('SBI A/c XX1122 debited ₹1 to Tara UPI Ref No. 123456789
 assert.equal(tiny.amount,1);assert.equal(tiny.reference,'123456789012')
 for(const source of ['SMS','com.truecaller','com.google.android.apps.messaging','com.samsung.android.messaging','other.sms'])assert(duplicate(tiny,{...tiny,source}))
 console.log('Engagement boundaries and ₹1 source matching passed')
+for (const currency of ['USD','CAD','EUR','AUD','GBP','SGD']){
+ const foreign=parseAlert('Card spent '+currency+' 1.00')
+ assert.equal(foreign.currency,currency)
+ assert(!duplicate(foreign,tiny))
+}
+for(const secret of ['auth code','UPIPIN','CVV','pass code','login code','one time code']){
+ assert.equal(parseAlert('Paid ₹1 '+secret+' 123456'),null)
+}

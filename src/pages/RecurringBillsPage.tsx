@@ -211,7 +211,7 @@ function AddBillSheet({
         </div>
 
         <div>
-          <label className="label">Amount (₹)</label>
+          <label className="label">Amount</label>
           <input
             className="input"
             type="number"

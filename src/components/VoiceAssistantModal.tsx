@@ -45,14 +45,26 @@ export function VoiceAssistantModal({ currency, locale, onClose }: Props) {
   const audioChunksRef = useRef<Blob[]>([])
   const whisperPipelineRef = useRef<any>(null)
 
-  // Clean up on unmount
-  useEffect(() => {
-    return () => {
-      if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
-        mediaRecorderRef.current.stop()
+  const speech=useRef<{abort():void,stop():void}>()
+  const generation=useRef(0)
+  useEffect(()=>{
+    function cancel(){
+      generation.current++
+      speech.current?.abort()
+      speech.current=undefined
+      const recorder=mediaRecorderRef.current
+      if(recorder){
+        recorder.onstop=null
+        recorder.ondataavailable=null
+        recorder.stream.getTracks().forEach(t=>t.stop())
       }
+      audioChunksRef.current=[]
+      setIsListening(false)
     }
-  }, [])
+    function hide(){if(document.hidden)cancel()}
+    document.addEventListener('visibilitychange',hide)
+    return ()=>{document.removeEventListener('visibilitychange',hide);cancel()}
+  },[])
 
   function parseNaturalLanguage(text: string): ParsedAction | null {
     const clean = text.trim().toLowerCase()
@@ -183,6 +195,7 @@ export function VoiceAssistantModal({ currency, locale, onClose }: Props) {
       }
 
       const recognition = new SpeechRecognition()
+      speech.current=recognition
       recognition.lang = language
       recognition.continuous = false
       recognition.interimResults = false
@@ -222,13 +235,19 @@ export function VoiceAssistantModal({ currency, locale, onClose }: Props) {
 
   // Engine 2: Local Whisper Model
   async function startWhisperRecording() {
+    let stream:MediaStream|undefined
+    const attempt=++generation.current
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         setErrorMsg('Microphone recording is not supported in this browser.')
         return
       }
 
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      if(attempt!==generation.current||document.hidden){
+        stream.getTracks().forEach(track=>track.stop())
+        return
+      }
       audioChunksRef.current = []
       const recorder = new MediaRecorder(stream)
       mediaRecorderRef.current = recorder
@@ -238,8 +257,9 @@ export function VoiceAssistantModal({ currency, locale, onClose }: Props) {
       }
 
       recorder.onstop = async () => {
-        stream.getTracks().forEach((track) => track.stop())
+        recorder.stream.getTracks().forEach((track) => track.stop())
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' })
+        audioChunksRef.current=[]
         await transcribeWithLocalWhisper(audioBlob)
       }
 
@@ -248,6 +268,7 @@ export function VoiceAssistantModal({ currency, locale, onClose }: Props) {
       setErrorMsg(null)
     } catch {
       setIsListening(false)
+      stream?.getTracks().forEach(track=>track.stop())
       setErrorMsg('Microphone permission denied for local Whisper. Please allow mic access.')
     }
   }
@@ -310,7 +331,7 @@ export function VoiceAssistantModal({ currency, locale, onClose }: Props) {
   function toggleListening() {
     if (isListening) {
       if (engine === 'whisper') stopWhisperRecording()
-      else setIsListening(false)
+      else speech.current?.stop()
     } else {
       if (engine === 'whisper') startWhisperRecording()
       else startWebSpeech()
@@ -334,7 +355,7 @@ export function VoiceAssistantModal({ currency, locale, onClose }: Props) {
       note: parsed.note
     })
 
-    toast.show(` Saved ${parsed.type === 'expense' ? '₹' : '+₹'}${parsed.amount} for ${parsed.categoryName}!`)
+    toast.show(` Saved ${formatMoney(parsed.amount,currency,locale)} for ${parsed.categoryName}!`)
     onClose()
   }
 
@@ -355,7 +376,7 @@ export function VoiceAssistantModal({ currency, locale, onClose }: Props) {
           >
             <SymbolIcon name="X"/>
           </button>
-          <h2 className="sheet-title">Hey Rupee Riser</h2>
+          <h2 className="sheet-title">Hey Rupee Raiser</h2>
           <div className="sheet-header-spacer" />
         </div>
 
@@ -418,8 +439,8 @@ export function VoiceAssistantModal({ currency, locale, onClose }: Props) {
 
           <div className="dim" style={{ fontSize: 12, marginTop: 4 }}>
             {engine === 'whisper'
-              ? 'On-device neural speech model (100% private, no cloud audio sent)'
-              : 'Native browser speech recognition'}
+              ? 'Whisper downloads model files for local transcription. Network required on first use.'
+              : 'Your speech provider may process audio online.'}
           </div>
         </div>
 
@@ -489,7 +510,7 @@ export function VoiceAssistantModal({ currency, locale, onClose }: Props) {
             {isEditing ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 12 }}>
                 <div>
-                  <label className="label">Amount (₹)</label>
+                  <label className="label">Amount ({currency})</label>
                   <input
                     type="number"
                     className="input"

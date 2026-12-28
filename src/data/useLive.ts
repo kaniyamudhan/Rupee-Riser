@@ -1,3 +1,7 @@
+import {useEffect,useState} from 'react'
+import {history} from './activity'
+import {todayISO} from '../lib/date'
+import {summarize} from '../lib/engagement'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db'
 import type {
@@ -78,7 +82,19 @@ export function useHabitLogs(date?: string): HabitLog[] {
 }
 
 export function useStreakState(): DailyStreakState | undefined {
-  return useLiveQuery(() => db.streaks.get('main'), [], undefined)
+  const [day,setDay]=useState(todayISO)
+  useEffect(()=>{
+    const tick=()=>setDay(todayISO())
+    const timer=setInterval(tick,60000)
+    document.addEventListener('visibilitychange',tick)
+    return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',tick)}
+  },[])
+  return useLiveQuery(async()=>{
+    const [legacy,events]=await Promise.all([db.streaks.get('main'),history()])
+    const s=summarize(events,day)
+    return {id:'main',updatedAt:0,milestonesUnlocked:[],...legacy,currentStreak:s.current,
+      lastActivityDate:s.last,bestStreak:Math.max(s.longest,legacy?.bestStreak||0),totalDaysCompleted:s.total,activityDates:s.dates}
+  },[day])
 }
 
 export function useRewardClaims(): RewardClaim[] {

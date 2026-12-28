@@ -54,7 +54,7 @@ public class BankListener extends NotificationListenerService {
         }catch(RuntimeException error){stats(this).edit().putString("error","Notification format unavailable").apply();}
     }
     static synchronized void capture(Context c,String source,String raw,long time){
-        if(!BankParser.relevant(raw))return;
+        if(raw.length()>4096||!BankParser.relevant(raw))return;
         SharedPreferences p=stats(c);
         p.edit().putLong(source.equals("SMS")?"SMS":"Notification",System.currentTimeMillis()).apply();
         try{

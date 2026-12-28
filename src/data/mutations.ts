@@ -2,7 +2,7 @@ import {engage} from './activity'
 import {scheduled,weekdays} from '../lib/schedule'
 import { db,getSettings } from '../db'
 import { uid } from '../lib/id'
-import { daysInMonth, shiftDay, todayISO } from '../lib/date'
+import { daysInMonth, todayISO } from '../lib/date'
 import { calculateHabitStreak } from '../lib/habitStreak'
 import type {
   Account,
@@ -17,19 +17,6 @@ import type {
   RecurringBill,
   DailyDiaryNote
 } from '../types'
-
-export const STREAK_FREEZE_COST = 25
-export const MAX_STREAK_FREEZE_DAYS = 2
-const STREAK_MILESTONE_REWARDS = [
-  { day: 1, points: 10 },
-  { day: 3, points: 25 },
-  { day: 7, points: 50 },
-  { day: 14, points: 100 },
-  { day: 30, points: 250 },
-  { day: 60, points: 500 },
-  { day: 100, points: 1000 },
-  { day: 365, points: 5000 }
-]
 
 export type TxnInput = Omit<Txn, 'id' | 'createdAt'> & { id?: string; photoBlobs?: Blob[] }
 
@@ -46,13 +33,13 @@ async function validate(t:Txn){
   if(t.type==='transfer'&&(!t.toAccountId||t.toAccountId===t.accountId||!await db.accounts.get(t.toAccountId)))throw Error('Invalid transfer')
 }
 export async function addTransaction(input: TxnInput,origin:'manual'|'automatic'|'confirmation'='manual'): Promise<Txn> {
-  return db.transaction('rw',db.settings,db.accounts,db.transactions,db.photos,async()=>{
+  return db.transaction('rw',[db.settings,db.accounts,db.transactions,db.photos,db.streaks,db.pointTransactions],async()=>{
     const {photoBlobs,...rest}=input
     const now=Date.now()
     const txn={...rest,id:rest.id??uid('txn'),createdAt:now,updatedAt:now}
     await validate(txn)
     await db.transactions.add(txn)
-    if(origin!=='automatic'&&['income','expense'].includes(txn.type))await engage(origin==='confirmation'?'confirmation':'transaction',txn.id)
+    if(origin!=='automatic')await engage(origin==='confirmation'?'confirmation':'transaction',txn.id)
     if(photoBlobs?.[0])txn.photoId=await setTransactionPhoto(txn.id,photoBlobs[0])
     return txn
   })
@@ -155,7 +142,7 @@ export async function addGoal(
 }
 
 export async function updateGoal(id: string, patch: Partial<Goal>): Promise<void> {
-  await db.transaction('rw',db.goals,db.settings,async()=>{
+  await db.transaction('rw',db.goals,db.settings,db.streaks,db.pointTransactions,async()=>{
     const prev=await db.goals.get(id)
     await db.goals.update(id,patch)
     if(prev&&patch.savedAmount!==undefined&&Number.isFinite(patch.savedAmount)&&patch.savedAmount!==prev.savedAmount)await engage('goal',id)
@@ -163,7 +150,7 @@ export async function updateGoal(id: string, patch: Partial<Goal>): Promise<void
 }
 
 export async function deleteGoal(id: string): Promise<void> {
-  await db.transaction('rw', db.goals, db.goalContributions, db.settings, async () => {
+  await db.transaction('rw', db.goals, db.goalContributions, db.settings, db.streaks, db.pointTransactions, async () => {
     await db.goals.delete(id)
     await db.goalContributions.where('goalId').equals(id).delete()
   })
@@ -184,7 +171,7 @@ export async function addGoalContribution(
     note,
     createdAt: Date.now()
   }
-  await db.transaction('rw', db.goals, db.goalContributions, db.settings, async () => {
+  await db.transaction('rw', db.goals, db.goalContributions, db.settings, db.streaks, db.pointTransactions, async () => {
     await db.goalContributions.put(contribution)
     const goal = await db.goals.get(goalId)
     if(!goal||goal.savedAmount+amount<0)throw Error("Invalid goal contribution")
@@ -197,7 +184,6 @@ export async function addGoalContribution(
   })
 
 
-  await recordDailyActivity(date)
   return contribution
 }
 
@@ -235,7 +221,7 @@ export async function toggleHabitCompletion(
 ): Promise<{ completed: boolean; pointsAwarded: boolean }> {
   let nextCompleted = true
   let pointsAwarded = false
-  await db.transaction('rw', db.habits, db.habitLogs, db.pointTransactions, db.settings, async () => {
+  await db.transaction('rw', db.habits, db.habitLogs, db.pointTransactions, db.settings, db.streaks, async () => {
     const scheduledHabit=await db.habits.get(habitId)
     if(!scheduledHabit||!scheduled(scheduledHabit,date)||date>todayISO())throw Error('Date outside habit schedule')
     const existing = await db.habitLogs
@@ -284,9 +270,7 @@ export async function toggleHabitCompletion(
     }
   })
 
-  if (nextCompleted && date===todayISO()) {
-    await recordDailyActivity(date)
-  }
+
 
   return { completed: nextCompleted, pointsAwarded }
 }
@@ -294,99 +278,6 @@ export async function toggleHabitCompletion(
 // -------------------------------------------------------------
 // MODULE E: STREAKS & REWARDS MUTATIONS
 // -------------------------------------------------------------
-export async function recordDailyActivity(dateStr: string): Promise<void> {
-  const activityDate = dateStr || todayISO()
-  const toDayNumber = (date: string) => {
-    const [year, month, day] = date.split('-').map(Number)
-    return Math.floor(Date.UTC(year!, month! - 1, day!) / 86_400_000)
-  }
-
-  await db.transaction('rw', db.streaks, db.pointTransactions, async () => {
-    const current = await db.streaks.get('main')
-    const now = Date.now()
-
-    if (!current) {
-      await db.streaks.put({
-        id: 'main',
-        currentStreak: 1,
-        bestStreak: 1,
-        lastActivityDate: activityDate,
-        totalDaysCompleted: 1,
-        milestonesUnlocked: [1],
-        updatedAt: now
-      })
-      await db.pointTransactions.add({
-        id: uid('ptx'),
-        points: 10,
-        reason: 'Streak milestone reward: day 1',
-        type: 'credit',
-        createdAt: now
-      })
-      return
-    }
-
-    const daysSinceActivity = toDayNumber(activityDate) - toDayNumber(current.lastActivityDate)
-    if (daysSinceActivity <= 0) return
-
-    const missedDays = daysSinceActivity - 1
-    let nextStreak = current.currentStreak + 1
-    let frozenDates = current.frozenDates ?? []
-    const unlockedMilestones = new Set(current.milestonesUnlocked ?? [])
-
-    if (missedDays > 0) {
-      const freezeCost = STREAK_FREEZE_COST * missedDays
-      const pointTransactions = await db.pointTransactions.toArray()
-      const availablePoints = pointTransactions.reduce(
-        (total, transaction) =>
-          total + (transaction.type === 'credit' ? transaction.points : -transaction.points),
-        0
-      )
-      const canFreezeGap = missedDays <= MAX_STREAK_FREEZE_DAYS && availablePoints >= freezeCost
-
-      if (canFreezeGap) {
-        const now = Date.now()
-        await db.pointTransactions.add({
-          id: uid('ptx'),
-          points: freezeCost,
-          reason: `Streak freeze: ${missedDays} missed day${missedDays === 1 ? '' : 's'}`,
-          type: 'debit',
-          createdAt: now
-        })
-        const newlyFrozen = Array.from({ length: missedDays }, (_, index) =>
-          shiftDay(current.lastActivityDate, index + 1)
-        )
-        frozenDates = [...new Set([...frozenDates, ...newlyFrozen])].slice(-30)
-      } else {
-        nextStreak = 1
-      }
-    }
-
-    for (const milestone of STREAK_MILESTONE_REWARDS) {
-      if (nextStreak >= milestone.day && !unlockedMilestones.has(milestone.day)) {
-        await db.pointTransactions.add({
-          id: uid('ptx'),
-          points: milestone.points,
-          reason: `Streak milestone reward: day ${milestone.day}`,
-          type: 'credit',
-          createdAt: now
-        })
-        unlockedMilestones.add(milestone.day)
-      }
-    }
-
-    await db.streaks.put({
-      ...current,
-      currentStreak: nextStreak,
-      bestStreak: Math.max(current.bestStreak, nextStreak),
-      lastActivityDate: activityDate,
-      totalDaysCompleted: current.totalDaysCompleted + 1,
-      milestonesUnlocked: [...unlockedMilestones],
-      frozenDates,
-      updatedAt: now
-    })
-  })
-}
-
 export async function claimDailyGiftReward(dateStr: string, points = 25): Promise<boolean> {
   return db.transaction('rw', db.rewardClaims, db.pointTransactions, async () => {
     const existing = await db.rewardClaims
@@ -444,7 +335,6 @@ export async function saveHealthLog(
     createdAt: existing?.createdAt ?? Date.now()
   }
   await db.healthLogs.put(record)
-  await recordDailyActivity(log.date)
   return record
 }
 
@@ -477,7 +367,6 @@ export async function addVaultDoc(
   }
   await db.vaultDocs.put(vaultDoc)
   await addPointTransaction(20, `Stored document: ${doc.title}`, 'credit')
-  await recordDailyActivity(todayISO())
   return vaultDoc
 }
 
@@ -519,7 +408,7 @@ export async function deleteRecurringBill(id: string): Promise<void> {
 }
 
 export async function markBillPaid(billId: string, monthKey: string): Promise<void> {
-  return db.transaction('rw',[db.settings,db.recurringBills,db.accounts,db.transactions,db.photos],async()=>{
+  return db.transaction('rw',[db.settings,db.recurringBills,db.accounts,db.transactions,db.photos,db.streaks,db.pointTransactions],async()=>{
     const bill=await db.recurringBills.get(billId)
     if(!bill||bill.lastPaidMonth===monthKey)return
     const day=Math.min(daysInMonth(monthKey),bill.dueDay)
@@ -562,7 +451,6 @@ export async function saveDiaryNote(
   await db.diaryNotes.put(record)
   const content=(s:string)=>s.trim().replace(/\s+/g,' ')
   if(record.body&&content(record.body)!==content(existing?.body||''))await engage('diary',record.id)
-  if(!existing && input.date===todayISO())await recordDailyActivity(input.date)
 
   if (isFirstToday && xpAwarded > 0) {
     await addPointTransaction(xpAwarded, reason, 'credit')

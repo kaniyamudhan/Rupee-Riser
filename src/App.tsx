@@ -1,7 +1,7 @@
 import {InboxNotice} from './components/InboxNotice'
 import {SymbolIcon} from './components/Symbol'
 import {Awards} from './components/Awards'
-import {android,NativeSync} from './components/Native'
+import {android,NativeSync,PhoneSetup} from './components/Native'
 import {World} from './pages/World'
 import { lazy, Suspense, useState, useMemo, useEffect } from 'react'
 import { Home } from './pages/Home'
@@ -16,7 +16,6 @@ const Budgets = lazy(() => import('./pages/Budgets').then((m) => ({ default: m.B
 const GoalsPage = lazy(() => import('./pages/GoalsPage').then((m) => ({ default: m.GoalsPage })))
 const HabitsPage = lazy(() => import('./pages/HabitsPage').then((m) => ({ default: m.HabitsPage })))
 const RecurringBillsPage = lazy(() => import('./pages/RecurringBillsPage').then((m) => ({ default: m.RecurringBillsPage })))
-const HealthPage = lazy(() => import('./pages/HealthPage').then((m) => ({ default: m.HealthPage })))
 const DiaryPage = lazy(() => import('./pages/DiaryPage').then((m) => ({ default: m.DiaryPage })))
 const VaultPage = lazy(() => import('./pages/VaultPage').then((m) => ({ default: m.VaultPage })))
 const BadgesPage = lazy(() => import('./pages/BadgesPage').then((m) => ({ default: m.BadgesPage })))
@@ -44,7 +43,6 @@ export type AppPage =
   | 'calendar'
   | 'assets'
   | 'bills'
-  | 'health'
   | 'diary'
   | 'vault'
   | 'badges'
@@ -69,7 +67,6 @@ const NAV_ITEMS: NavItemDef[] = [
   { id: 'calendar', label: 'Calendar', icon: 'CalendarDays' },
   { id: 'assets', label: 'Net Worth', icon: 'BriefcaseBusiness' },
   { id: 'bills', label: 'Bills', icon: 'AlarmClock' },
-  { id: 'health', label: 'Wellness', icon: 'Leaf' },
   { id: 'diary', label: 'Daily Diary', icon: 'BookOpen' },
   { id: 'vault', label: 'Vault', icon: 'ShieldCheck' },
   { id: 'badges', label: 'Rewards', icon: 'Trophy' },
@@ -78,7 +75,7 @@ const NAV_ITEMS: NavItemDef[] = [
 
 const TITLES: Record<AppPage, string> = {
   inbox:'Smart Inbox',
-  home: 'Rupee Riser',
+  home: 'Rupee Raiser',
   transactions: 'All Transactions',
   'ai-insights': 'AI Financial Insights',
   habits: 'Daily Habits & Streaks',
@@ -88,7 +85,6 @@ const TITLES: Record<AppPage, string> = {
   calendar: 'Calendar Activity',
   assets: 'Accounts & Net Worth',
   bills: 'Recurring Bills',
-  health: 'Personal Wellness',
   diary: 'Daily Diary Notes',
   vault: 'Document Vault',
   badges: 'Badges & Rewards',
@@ -134,7 +130,7 @@ export default function App() {
   )
 
   // Contextual month navigator ONLY on date-specific financial/calendar screens
-  const showMonthNav = page === 'calendar' || page === 'charts' || page === 'transactions' || page === 'budgets'
+  const showMonthNav = page === 'charts' || page === 'transactions' || page === 'budgets'
 
   function openEdit(txn: Txn) {
     setEditTxn(txn)
@@ -200,10 +196,10 @@ export default function App() {
         <div style={{ textAlign: 'center' }}>
           <img
             src="/logo.png"
-            alt="Rupee Riser"
+            alt="Rupee Raiser"
             style={{ width: 64, height: 64, borderRadius: 'var(--radius-lg)', marginBottom: 12 }}
           />
-          <div style={{ fontWeight: 800, fontSize: 18 }}>Rupee Riser</div>
+          <div style={{ fontWeight: 800, fontSize: 18 }}>Rupee Raiser</div>
           <div className="dim" style={{ fontSize: 13, marginTop: 4 }}>Loading your financial sanctuary…</div>
         </div>
       </div>
@@ -234,9 +230,9 @@ export default function App() {
           ========================================================= */}
       <aside className="desktop-sidebar">
         <div className="sidebar-brand" onClick={() => {showDashboard(false);setPage('home')}} style={{ cursor: 'pointer' }}>
-          <img src="/logo.png" alt="Rupee Riser" className="brand-logo-img" />
+          <img src="/logo.png" alt="Rupee Raiser" className="brand-logo-img" />
           <div>
-            <div className="brand-name">Rupee Riser</div>
+            <div className="brand-name">Rupee Raiser</div>
             <div className="brand-tagline">Finance & Habit Companion</div>
           </div>
         </div>
@@ -299,7 +295,7 @@ export default function App() {
               style={{ display: 'flex', alignItems: 'center', gap: 6 }}
             >
               <span><SymbolIcon name="Mic"/></span>
-              <span>Hey Rupee Riser</span>
+              <span>Hey Rupee Raiser</span>
             </button>
 
             <button
@@ -336,7 +332,7 @@ export default function App() {
             </button>
 
             <div className="brand-badge" onClick={() => {showDashboard(false);setPage('home')}} style={{ cursor: 'pointer' }}>
-              <img src="/logo.png" alt="Rupee Riser" className="brand-logo-img" style={{ width: 30, height: 30 }} />
+              <img src="/logo.png" alt="Rupee Raiser" className="brand-logo-img" style={{ width: 30, height: 30 }} />
               <span className="brand-name" style={{ fontSize: 16 }}>
                 {TITLES[page]}
               </span>
@@ -395,13 +391,14 @@ export default function App() {
         {/* Page Content Body */}
         <Awards/>
         {!showOnboarding&&<InboxNotice active={page==='inbox'} open={()=>setPage('inbox')}/>}
+        {android&&!showOnboarding&&<PhoneSetup/>}
         {android&&<NativeSync route={action=>{
           if(action==='expense'||action==='income')handleQuickAdd(action)
           if(action==='settings')setPage('settings')
           if(action==='streak')setPage('habits')
           if(action==='voice')setVoiceOpen(true)
           if(action==='dashboard'){showDashboard(true);setPage('home')}
-          if(action==='transactions'||action==='diary'||action==='habits'||action==='goals')setPage(action)
+          if(action==='inbox'||action==='transactions'||action==='diary'||action==='habits'||action==='goals')setPage(action)
         }}/>}
         <main className="desktop-content">
           <Suspense fallback={
@@ -444,7 +441,7 @@ export default function App() {
               onAddTransaction={() => handleQuickAdd('expense')}
             />
           ) : page === 'habits' ? (
-            <HabitsPage />
+            <HabitsPage expense={()=>handleQuickAdd()} diary={()=>setPage('diary')}/>
           ) : page === 'goals' ? (
             <GoalsPage currency={settings.currency} locale={settings.locale} />
           ) : page === 'charts' ? (
@@ -452,7 +449,7 @@ export default function App() {
           ) : page === 'budgets' ? (
             <Budgets month={month} currency={settings.currency} locale={settings.locale} />
           ) : page === 'calendar' ? (
-            <Calendar key={month} onToday={()=>setMonth(currentMonthKey())}
+            <Calendar onMonth={setMonth}
               month={month}
               currency={settings.currency}
               locale={settings.locale}
@@ -463,8 +460,6 @@ export default function App() {
             <Assets currency={settings.currency} locale={settings.locale} />
           ) : page === 'bills' ? (
             <RecurringBillsPage currency={settings.currency} locale={settings.locale} />
-          ) : page === 'health' ? (
-            <HealthPage />
           ) : page === 'diary' ? (
             <DiaryPage />
           ) : page === 'vault' ? (
@@ -636,18 +631,6 @@ export default function App() {
                 <span style={{ fontWeight: 750, fontSize: 13 }}>Calendar Activity</span>
               </button>
 
-              <button
-                type="button"
-                className="btn btn-outline"
-                onClick={() => {
-                  setFabMenuOpen(false)
-                  setPage('health')
-                }}
-                style={{ padding: '16px 12px', flexDirection: 'column', gap: 6 }}
-              >
-                <span style={{ fontSize: 24 }}><SymbolIcon name="Leaf"/></span>
-                <span style={{ fontWeight: 750, fontSize: 13 }}>Log Wellness</span>
-              </button>
 
               <button
                 type="button"

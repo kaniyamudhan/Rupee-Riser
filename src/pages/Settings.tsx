@@ -138,7 +138,7 @@ export function Settings({ onPinConfigured }: { onPinConfigured?: () => void }) 
 
     try {
       if (exportFormats.json) {
-        if(!password&&!await confirmAction('Export unencrypted JSON? Anyone with the file can read it.'))return
+        if(password.length<12)return toast.show('Choose a backup passphrase of at least 12 characters.')
         await downloadSelectiveBackup(chosenModules,password)
         pass('')
       }
@@ -160,7 +160,7 @@ export function Settings({ onPinConfigured }: { onPinConfigured?: () => void }) 
   function handleSendFeedback(e: React.FormEvent) {
     e.preventDefault()
     if (!feedbackText.trim()) return
-    const subject = encodeURIComponent('Rupee Riser Feedback & Feature Request')
+    const subject = encodeURIComponent('Rupee Raiser Feedback & Feature Request')
     const body = encodeURIComponent(feedbackText)
     window.location.href = `mailto:raptiledataworks@gmail.com?subject=${subject}&body=${body}`
     toast.show('Opening mail app for raptiledataworks@gmail.com')
@@ -170,16 +170,16 @@ export function Settings({ onPinConfigured }: { onPinConfigured?: () => void }) 
 
   async function handleShareApp() {
     const appUrl = window.location.origin
-    const shareMessage = `Hey! I'm using Rupee Riser to track my expenses, build better habits, and maintain daily streaks. Try it here: ${appUrl}`
+    const shareMessage = `Hey! I'm using Rupee Raiser to track my expenses, build better habits, and maintain daily streaks. Try it here: ${appUrl}`
     const shareData = {
-      title: 'Rupee Riser — Smart Finance & Daily Growth',
+      title: 'Rupee Raiser — Smart Finance & Daily Growth',
       text: shareMessage,
       url: appUrl
     }
     try {
       if (navigator.share && navigator.canShare && navigator.canShare(shareData)) {
         await navigator.share(shareData)
-        toast.show(' Thanks for sharing Rupee Riser!')
+        toast.show(' Thanks for sharing Rupee Raiser!')
       } else {
         await navigator.clipboard.writeText(shareMessage)
         toast.show(' Share message and link copied to clipboard!')
@@ -191,6 +191,14 @@ export function Settings({ onPinConfigured }: { onPinConfigured?: () => void }) 
 
   return (
     <div className="page" style={{ paddingBottom: 80 }}>
+      <details className="card">
+        <summary className="card-title">Privacy &amp; Security</summary>
+        <p>Your ledger, diary, habits, documents and preferences stay in local app storage. Manual entries, calendar and reports work offline. App lock restricts access but does not encrypt the entire database.</p>
+        <p>Voice is optional. Speech services may process audio online. Whisper downloads model files for local transcription. Type instead to avoid microphone use.</p>
+        <p>Android notification access can expose all alerts. Only selected apps are parsed locally. Personal builds can also receive new bank SMS and separately import seven days of messages. Only payment fields are queued.</p>
+        <p>In Smart Inbox turn off selected apps and incoming SMS. Revoke notification access and microphone or SMS in Android Settings. Manual entry still works.</p>
+        <p>Use Backup to export a password-encrypted copy. Protect plain reports separately. Verify a restore before clearing site data or Android app storage. Delete exported copies separately.</p>
+      </details>
       <label className="card">Language · home and date formatting
         <select value={settings.locale} onChange={e=>update({locale:e.target.value})}><option value="en-IN">English</option><option value="ta-IN">தமிழ்</option></select>
       </label>
@@ -224,7 +232,7 @@ export function Settings({ onPinConfigured }: { onPinConfigured?: () => void }) 
         <div className="settings-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid var(--divider)' }}>
           <div>
             <div className="bold" style={{ fontSize: 14 }}>Default Currency</div>
-            <div className="dim" style={{ fontSize: 12 }}>INR (₹) formatted</div>
+            <div className="dim" style={{ fontSize: 12 }}>Display currency</div>
           </div>
           <select
             className="input"
@@ -336,7 +344,7 @@ export function Settings({ onPinConfigured }: { onPinConfigured?: () => void }) 
       <Wallpaper/>{android&&<NativeSettings/>}
       {/* Social & Sharing Card (Phase 16) */}
       <div className="card">
-        <div className="card-title">Share Rupee Riser</div>
+        <div className="card-title">Share Rupee Raiser</div>
         <p className="dim" style={{ fontSize: 13, margin: '0 0 12px' }}>
           Invite your friends and family to build better money habits, save more, and conquer daily goals.
         </p>
@@ -434,10 +442,10 @@ export function Settings({ onPinConfigured }: { onPinConfigured?: () => void }) 
       {/* Data Backup & Portability Section (Phase 10: Selective Export/Import) */}
       <div className="card">
         <div className="card-title">Data Backup & Recovery (Selective & Full)</div>
-        <label>Backup passphrase · 12+ characters for encrypted JSON. Leave blank for plain JSON. PDF and CSV stay unencrypted.
+        <label>Backup passphrase · 12+ characters required for new JSON backups. Older plain backups can still be restored. PDF and CSV stay unencrypted.
           <input type="password" className="input" autoComplete="off" value={password} onChange={e=>pass(e.target.value)}/></label>
         <p className="dim" style={{ fontSize: 13, margin: '0 0 12px' }}>
-          Your data stays on this device. Select every module for a complete JSON backup, including wellness logs, rewards, settings, and attached photos and documents.
+          Your data stays on this device. Select every module for a complete JSON backup, including legacy health records, rewards, settings, and attached photos and documents.
         </p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -462,7 +470,7 @@ export function Settings({ onPinConfigured }: { onPinConfigured?: () => void }) 
               <SymbolIcon name="Zap"/> Habits CSV
             </button>
             <button type="button" className="btn btn-sm btn-outline" onClick={() => downloadCSV('wellness')}>
-              <SymbolIcon name="Leaf"/> Wellness CSV
+              <SymbolIcon name="Leaf"/> Legacy health CSV
             </button>
             <button type="button" className="btn btn-sm btn-outline" onClick={() => downloadCSV('diary')}>
               <SymbolIcon name="BookOpen"/> Diary CSV
@@ -491,10 +499,10 @@ export function Settings({ onPinConfigured }: { onPinConfigured?: () => void }) 
       <div style={{ textAlign: 'center', padding: '16px 8px' }}>
         <img
           src="/logo.png"
-          alt="Rupee Riser"
+          alt="Rupee Raiser"
           style={{ width: 48, height: 48, borderRadius: 'var(--radius-md)', marginBottom: 8 }}
         />
-        <div style={{ fontWeight: 800, fontSize: 16 }}>Rupee Riser 3.3</div>
+        <div style={{ fontWeight: 800, fontSize: 16 }}>Rupee Raiser 3.4</div>
         <div className="dim" style={{ fontSize: 12 }}>
           Your India-First Personal Finance & Habit Companion
           <br />
@@ -527,7 +535,7 @@ export function Settings({ onPinConfigured }: { onPinConfigured?: () => void }) 
               <textarea
                 className="input"
                 style={{ width: '100%', minHeight: 120, resize: 'vertical' }}
-                placeholder="What feature would make Rupee Riser even better for you?"
+                placeholder="What feature would make Rupee Raiser even better for you?"
                 value={feedbackText}
                 onChange={(e) => setFeedbackText(e.target.value)}
                 required
@@ -544,7 +552,7 @@ export function Settings({ onPinConfigured }: { onPinConfigured?: () => void }) 
       {/* Selective Export Modal (Phase 10) */}
       {exportModalOpen && (
         <Sheet title="Selective Backup Export" onClose={() => setExportModalOpen(false)}>
-        <label>Backup passphrase · 12+ characters for encrypted JSON. Leave blank for plain JSON. PDF and CSV stay unencrypted.
+        <label>Backup passphrase · 12+ characters required for new JSON backups. Older plain backups can still be restored. PDF and CSV stay unencrypted.
           <input type="password" className="input" autoComplete="off" value={password} onChange={e=>pass(e.target.value)}/></label>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <p className="dim" style={{ margin: 0, fontSize: 13 }}>
@@ -668,7 +676,7 @@ export function Settings({ onPinConfigured }: { onPinConfigured?: () => void }) 
         <Sheet title="Selective Backup Restore" onClose={() => setBackupPreview(null)}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <p className="dim" style={{ margin: 0, fontSize: 13 }}>
-              Valid Rupee Riser backup detected. Select which modules to restore.
+              Valid Rupee Raiser backup detected. Select which modules to restore.
             </p>
 
             {/* Merge vs Replace Mode Toggle */}
@@ -845,7 +853,7 @@ function CategorySheet({
         </div>
 
         <div>
-          <label className="label">Monthly Budget Limit (₹, Optional)</label>
+          <label className="label">Monthly Budget Limit (Optional)</label>
           <input
             className="input"
             type="number"

@@ -31,7 +31,7 @@ function Landmark({i,color}:{i:number;color:string}){
     {i===5&&[17,95].map(x=><g key={x}><rect x={x-7} y="24" width="17" height="47" fill="#ffcd61"/><path d={'M'+(x-11)+' 25l12-25 12 25Z'} fill="#bc5335"/></g>)}
     {i===3&&<circle cx="52" cy="54" r="22" fill="#326678" stroke="#77bfbd" strokeWidth="6"/>}
     <circle cx="52" cy={i===3?54:25} r="12" fill="#ffbf40" stroke="#ffe894" strokeWidth="3"/>
-    <text x="52" y={i===3?60:31} textAnchor="middle" fontSize="17" fontWeight="bold" fill="#7d4122">{['₹','','','₹','D','R','L','H'][i]}</text>
+    <text x="52" y={i===3?60:31} textAnchor="middle" fontSize="17" fontWeight="bold" fill="#7d4122">{['✦','','','✦','D','R','L','H'][i]}</text>
     </>}
   </svg>
 }
@@ -55,7 +55,7 @@ export function World({go,menu,dashboard,add,voice,profile}:{go:(p:AppPage)=>voi
   const finished=useGoals().filter(g=>g.savedAmount>=g.targetAmount).length
   const xp=usePointTransactions().reduce((v,p)=>v+(p.type==='credit'&&!p.reason.startsWith('Recorded transaction:')?p.points:0),0)
   return <section className="world">
-    <header><button aria-label="Open menu" onClick={menu}><img className="world-brand" src="/logo.png" alt="Rupee Riser"/><SymbolIcon name="Menu" size={13}/></button>
+    <header><button aria-label="Open menu" onClick={menu}><img className="world-brand" src="/logo.png" alt="Rupee Raiser"/><SymbolIcon name="Menu" size={13}/></button>
       <div><small>{tamil?'வணக்கம்':'Good '+(hour<12?'morning':hour<17?'afternoon':'evening')}</small>
       <h2>{s.userName||'Explorer'}</h2></div>
       {!s.noXP&&<button onClick={()=>go('badges')}><SymbolIcon name="Star"/> Lv {1+Math.floor(xp/100)}</button>}

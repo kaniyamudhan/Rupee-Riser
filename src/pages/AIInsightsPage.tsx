@@ -97,7 +97,7 @@ export function AIInsightsPage({
     {
       id: 'welcome',
       sender: 'assistant',
-      text: `Hello! I'm your Rupee Riser Financial & Habits AI Companion. I combine verified calculations from your local database with smart, conversational coaching. Ask me anything about your spending, budgets, streaks, or savings!`,
+      text: `Hello! I'm your Rupee Raiser Financial & Habits AI Companion. I combine verified calculations from your local database with smart, conversational coaching. Ask me anything about your spending, budgets, streaks, or savings!`,
       timestamp: Date.now(),
       badgeType: 'hybrid'
     }
@@ -252,7 +252,7 @@ export function AIInsightsPage({
           recommendations: [
             authMetrics.isCompletedToday
               ? ' Fantastic job! You have already protected your streak for today. Your flame is burning bright!'
-              : ' You have not completed today\'s activity yet. Record a transaction, complete a habit, write a note, add a wellness log or document, or contribute to a goal before midnight to protect your streak.'
+              : ' You have not completed today\'s activity yet. Record a transaction, complete a habit, write a note, or contribute to a goal before midnight to protect your streak.'
           ]
         }
       }
@@ -467,7 +467,7 @@ export function AIInsightsPage({
   return (
     <div className="page ai-insights-page" style={{ maxWidth: '100%', overflowX: 'hidden' }}>
       <section className="insights-hero">
-        <div className="panel-title"><SymbolIcon name="Sparkles" size={26}/>Rupee Riser AI Insights</div>
+        <div className="panel-title"><SymbolIcon name="Sparkles" size={26}/>Rupee Raiser AI Insights</div>
         <div className="insight-stats">
           <div><SymbolIcon name="Wallet"/>Spent this month<strong>{formatMoney(authMetrics.monthlyExpense,currency,locale)}</strong></div>
           <div><SymbolIcon name="Coins"/>Net savings<strong>{formatMoney(authMetrics.netCashFlow,currency,locale)}</strong></div>

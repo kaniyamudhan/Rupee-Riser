@@ -20,3 +20,5 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 )
 }
 void start()
+
+document.addEventListener('visibilitychange',()=>document.documentElement.classList.toggle('backgrounded',document.hidden))

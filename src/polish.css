@@ -222,16 +222,11 @@ body input[type=checkbox]:disabled{opacity:.55}
 .land svg.living-valley{position:absolute;inset:0;width:100%;max-width:none;height:100%;z-index:-1;pointer-events:none;filter:none}
 .living-valley .breeze{opacity:0}
 .living-valley .current{opacity:.82}
-.living-valley>use{transform-box:fill-box;transform-origin:50% 100%}
 @media(prefers-reduced-motion:no-preference){
   html:not(.still) .living-valley .current{animation:river-flow 5s linear infinite}
-  html:not(.still) .living-valley>use{animation:pine-sway 5.6s ease-in-out infinite}
-  html:not(.still) .living-valley>use:nth-child(3n){animation-delay:-1.3s}
-  html:not(.still) .living-valley>use:nth-child(even){animation-delay:-.65s}
   html:not(.still) .living-valley .breeze{animation:hill-wind 7.2s ease-out infinite}
 }
 @keyframes river-flow{to{stroke-dashoffset:-120}}
-@keyframes pine-sway{0%,65%,100%{transform:rotate(-1deg)}28%{transform:rotate(5deg)}45%{transform:rotate(-3deg)}}
 @keyframes hill-wind{0%,57%{opacity:0;transform:translateX(-110px)}70%{opacity:.75}95%,100%{opacity:0;transform:translateX(95px)}}
 .onboarding-overlay{justify-content:safe center}
 .onboarding-overlay>.card{flex-shrink:0}
@@ -246,3 +241,39 @@ body img[src="/logo.png"]{clip-path:inset(0 round 30%);object-fit:contain}
 .bank-greeting .living-valley{position:absolute;z-index:-1;right:0;top:-43%;width:48%;height:220%;background:#9cddff;mask-image:linear-gradient(to right,transparent,#000 78%);pointer-events:none}
 .bank-greeting>div{max-width:67%;overflow-wrap:anywhere}
 [data-theme=dark] .bank-greeting .living-valley{filter:brightness(.65)}
+.account-art{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(129px,100%),1fr));gap:10px;padding:6px}
+.account-art.icons{grid-template-columns:repeat(auto-fit,minmax(56px,1fr))}
+.account-art button,.date-nav button,.date-nav label,.date-nav input{background:var(--bg-card-elevated);color:var(--text-primary);border:none;border-radius:17px;box-shadow:0 3px 9px #60331321;transition:transform .15s}
+.account-art button{display:grid;justify-items:center;gap:4px;padding:10px 3px;font-size:14px}
+.account-art button[aria-pressed=true],.landscape button[aria-pressed=true]{background:#ffda83!important;color:#442812!important;box-shadow:0 0 0 2px #cd8428}
+.account-art button:active,.date-nav button:active{transform:scale(.94)}
+.date-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;margin:12px auto;max-width:420px}
+.date-nav>*{display:grid;place-items:center;position:relative;font-weight:700;min-height:42px;font-size:15px;text-align:center;min-width:0}
+.date-nav label input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.date-nav label:focus-within{outline:2px solid #e69724}
+.date-nav input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.date-nav .return-today{grid-column:1/-1;justify-self:center;padding:0 22px}
+.landscape button[aria-current=date],.landscape button.today{outline:2px solid #188879;outline-offset:-3px}
+.landscape .days button{min-height:40px}
+@keyframes date-in{from{opacity:.3;transform:translateY(4px)}}
+.days,.cal-grid{animation:date-in .22s ease-out}
+html.backgrounded *,html.backgrounded *::before,html.backgrounded *::after{animation-play-state:paused!important}
+html.still *{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.dictate{display:grid;gap:8px;padding:12px 0;line-height:1.4}
+.dictate select{min-height:40px;border-radius:12px}
+.listening svg{animation:mic 1s ease-in-out alternate infinite}
+@keyframes mic{to{transform:scale(1.18);color:#ca543b}}
+.pip-face{position:relative;height:76px;animation:pip-hop .72s ease-out}
+.pip-face img{position:absolute;inset:0;width:76px}
+.pip-face img+img{opacity:0;animation:pip-flash .45s .25s steps(1)}
+.pip-face img:last-child{animation-duration:.13s;animation-delay:.85s}
+.pip-face.win:after{content:'✦  ✧  ✦';position:absolute;color:#e59016;opacity:0;animation:pip-stars 1s ease-out}
+.pip-count{display:inline-block;animation:pip-hop .6s .2s}
+@keyframes pip-hop{50%{transform:translateY(-6px) scale(1.08)}}
+@keyframes pip-flash{0%{opacity:1}100%{opacity:0}}
+@keyframes pip-stars{from{opacity:1;transform:translateY(40px)}to{opacity:0;transform:translateY(-12px) scale(1.4)}}
+.phone-setup{display:grid;gap:12px;padding-bottom:env(safe-area-inset-bottom)}
+.phone-setup section{padding:14px;border-radius:20px;background:rgba(222,158,76,.13)}
+.phone-setup p{font-size:.92rem;line-height:1.45;margin:6px 0 10px}
+.phone-setup button{width:100%;min-height:44px}

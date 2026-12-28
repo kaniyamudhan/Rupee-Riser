@@ -34,7 +34,6 @@ export function DailyGiftModal({ dateStr, alreadyClaimed, onClose }: Props) {
         setOpened(true)
       }, 900)
     } catch (error) {
-      console.error('Unable to claim daily gift reward', error)
       toast.show('Could not claim your daily reward. Please try again.')
       setIsOpening(false)
     }

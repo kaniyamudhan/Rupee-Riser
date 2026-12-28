@@ -1,17 +1,10 @@
 import {SymbolIcon} from '../components/Symbol'
 import { useState } from 'react'
 import {
-  useDiaryNotes,
-  useGoalContributions,
-  useHabitLogs,
-  useHealthLogs,
   useRewardClaims,
   useStreakState,
-  useTransactions,
-  useVaultDocs
 } from '../data/useLive'
-import { shiftDay, todayISO, toISO } from '../lib/date'
-import { MAX_STREAK_FREEZE_DAYS, STREAK_FREEZE_COST } from '../data/mutations'
+import { shiftDay, todayISO } from '../lib/date'
 import { DailyGiftModal } from './DailyGiftModal'
 import { MilestoneModal } from './MilestoneModal'
 
@@ -22,25 +15,13 @@ interface Props {
 export function StreakCard({ onAddTransaction }: Props) {
   const streak = useStreakState()
   const claims = useRewardClaims()
-  const txns = useTransactions()
-  const habitLogs = useHabitLogs()
-  const healthLogs = useHealthLogs()
-  const diaryNotes = useDiaryNotes()
-  const goalContributions = useGoalContributions()
-  const vaultDocs = useVaultDocs()
   const todayStr = todayISO()
 
   const [giftOpen, setGiftOpen] = useState(false)
   const [milestoneOpen, setMilestoneOpen] = useState(false)
 
   const isClaimedToday = claims.some((c) => c.date === todayStr && c.type === 'daily_gift')
-  const hasActivityOn = (date: string) =>
-    txns.some((txn) => txn.date === date) ||
-    habitLogs.some((log) => log.date === date && log.completed) ||
-    healthLogs.some((log) => log.date === date) ||
-    diaryNotes.some((note) => note.date === date) ||
-    goalContributions.some((contribution) => contribution.date === date) ||
-    vaultDocs.some((doc) => toISO(new Date(doc.createdAt)) === date)
+  const hasActivityOn=(date:string)=>!!streak?.activityDates?.includes(date)
   const currentStreak =
     streak && hasActivityOn(streak.lastActivityDate) ? streak.currentStreak : 0
   const bestStreak = streak?.bestStreak ?? currentStreak
@@ -183,7 +164,7 @@ export function StreakCard({ onAddTransaction }: Props) {
           </div>
 
           <div style={{ width: '100%', fontSize: 11, color: 'var(--text-secondary)', textAlign: 'center' }}>
-            Miss up to {MAX_STREAK_FREEZE_DAYS} days? Your streak can freeze automatically for {STREAK_FREEZE_COST} RR points per day.
+            One saved activity earns the day. After a missed day your next win starts a new streak.
           </div>
 
           {/* Action Row */}
@@ -191,7 +172,7 @@ export function StreakCard({ onAddTransaction }: Props) {
             <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>
               {isCompletedToday
                 ? ' You protected your streak today!'
-                : ' Add a transaction, habit, note, wellness log, goal contribution, or document to keep your flame!'}
+                : ' Add a transaction, habit, note, goal contribution, or daily review to keep your flame!'}
             </div>
 
             <div className="row" style={{ gap: 8 }}>

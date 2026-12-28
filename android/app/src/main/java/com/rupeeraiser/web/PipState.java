@@ -4,8 +4,10 @@ import java.text.*;
 import java.util.*;
 
 final class PipState {
+    String lastDate="";
     int current,best,mood;
     boolean done;
+    final long dayNumber;
     static int size(int width,int height){return width<210?0:height<230?1:2;}
     String destination(){return done?"streak":"habits";}
     PipState(Collection<String> dates,String today,int hour) throws ParseException {
@@ -13,6 +15,7 @@ final class PipState {
         fmt.setTimeZone(TimeZone.getTimeZone("UTC"));
         fmt.setLenient(false);
         long last=-100000,end=fmt.parse(today).getTime()/86400000;
+        dayNumber=end;
         int prior=0;
         for(String date:new TreeSet<>(dates)){
             long day=fmt.parse(date).getTime()/86400000;
@@ -21,6 +24,7 @@ final class PipState {
             best=Math.max(best,current);
             if(day<end)prior=best;
             last=day;
+            lastDate=date;
         }
         done=last==end;
         if(end-last>1)current=0;

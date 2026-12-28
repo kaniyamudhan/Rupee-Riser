@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Bars, Donut, TrendLine, type Slice } from '../components/charts'
 import { useAccounts, useCategories, useTransactions } from '../data/useLive'
-import { monthTotals, spendByCategory } from '../lib/calc'
+import { netWorth, monthTotals, spendByCategory } from '../lib/calc'
 import { shiftMonth } from '../lib/date'
 import { formatMoney } from '../lib/money'
 
@@ -48,18 +48,9 @@ export function Charts({ month, currency, locale }: Props) {
   }, [txns, month, mode])
 
   const netWorthTrend = useMemo(() => {
-    const opening = accounts.filter(a=>!account||a.id===account).reduce((s, a) => s + a.openingBalance, 0)
     return Array.from({ length: 6 }, (_, i) => {
       const m = shiftMonth(month, i - 5)
-      let val = opening
-      for (const t of all) {
-        if (t.date.slice(0, 7) > m) continue
-        if(account&&t.accountId!==account&&t.toAccountId!==account)continue
-        if (account&&t.type==='transfer')val+=t.accountId===account?-t.amount:t.amount
-        if (t.type === 'income') val += t.amount
-        else if (t.type === 'expense') val -= t.amount
-      }
-      return val
+      return netWorth(accounts.filter(a=>!account||a.id===account),all.filter(t=>t.date.slice(0,7)<=m))
     })
   }, [all, accounts, month,account])
 

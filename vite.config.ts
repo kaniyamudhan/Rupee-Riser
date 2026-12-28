@@ -5,13 +5,14 @@ import { VitePWA } from 'vite-plugin-pwa'
 export default defineConfig({
   server:{watch:{ignored:["**/android/**","**/evidence/**"]}},
   plugins: [
+    {name:"dev-refresh",apply:"serve",transformIndexHtml(html){return html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/,"")}},
     react(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['logo.png', 'favicon.svg'],
       manifest: {
-        name: 'Rupee Riser',
-        short_name: 'Rupee Riser',
+        name: 'Rupee Raiser',
+        short_name: 'Rupee Raiser',
         description: 'Smart personal finance, savings goals, habit streaks and rewards.',
         theme_color: '#276e60',
         background_color: '#FFF8E8',
@@ -54,7 +55,7 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,webp,woff2}'],
+        globPatterns: ['**/*.{js,mjs,css,html,svg,webp,woff2}'],
         globIgnores: ['**/transformers-*.js'],
         navigateFallback: '/index.html',
         runtimeCaching: [

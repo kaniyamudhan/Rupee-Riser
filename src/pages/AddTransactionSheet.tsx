@@ -1,3 +1,5 @@
+import {useAppSettings} from '../theme'
+import {formatMoney} from '../lib/money'
 import {PreviewZoom} from '../components/PreviewZoom'
 import {FilePicker} from '../components/FilePicker'
 import {usePaymentAccounts} from '../components/PrimaryAccount'
@@ -29,6 +31,8 @@ export function AddTransactionSheet({ onVoice,onClose, editTxn, defaultType = 'e
   const history=useTransactions()
   const recent=useMemo(()=>history.filter(t=>!t.archived&&accounts.some(a=>a.id===t.accountId)).sort((a,b)=>Number(!!b.favourite)-Number(!!a.favourite)||b.createdAt-a.createdAt).slice(0,8),[accounts,history])
   const [favourite,star]=useState(!!editTxn?.favourite)
+  const {settings:{currency,locale}}=useAppSettings()
+  const money=(n:number)=>formatMoney(n,currency,locale)
   const toast = useToast()
 
   const [type, setType] = useState<TxType>(editTxn?.type ?? defaultType)
@@ -108,7 +112,7 @@ export function AddTransactionSheet({ onVoice,onClose, editTxn, defaultType = 'e
         toast.show('Transaction updated')
       } else {
         await addTransaction({ ...payload, photoBlobs: photoBlob ? [photoBlob] : undefined })
-        toast.show(` Added ${type === 'expense' ? '₹' : '+₹'}${amountNum} transaction!`)
+        toast.show(` Added ${money(amountNum)} transaction!`)
       }
       onClose()
     } catch {toast.show("Could not save. Check the amount and accounts.")} finally {
@@ -124,7 +128,7 @@ export function AddTransactionSheet({ onVoice,onClose, editTxn, defaultType = 'e
           setAmount(String(t.amount));setType(t.type);setAccountId(t.accountId);setToAccountId(t.toAccountId||'')
           setCategoryId(t.categoryId||'');setNote(t.note||'');setMerchant(t.merchant||'');setPayment(t.paymentMethod||'')
           setShowMoreOptions(true)
-        }}>{t.favourite&&<SymbolIcon name="Star"/>}{t.merchant||t.note||t.type} ₹{t.amount}</button>)}
+        }}>{t.favourite&&<SymbolIcon name="Star"/>}{t.merchant||t.note||t.type} {money(t.amount)}</button>)}
       </details>}
       {/* Type Toggle Tabs */}
       <div className="seg" style={{ marginBottom: 14 }}>
@@ -160,7 +164,7 @@ export function AddTransactionSheet({ onVoice,onClose, editTxn, defaultType = 'e
           border: '1.5px solid var(--border)'
         }}
       >
-        <span style={{ fontSize: 30, fontWeight: 800, color: 'var(--primary-purple)' }}>₹</span>
+        <span style={{ fontSize: 30, fontWeight: 800, color: 'var(--primary-purple)' }}>{currency}</span>
         <input
           className="input"
           inputMode="decimal"
@@ -181,7 +185,7 @@ export function AddTransactionSheet({ onVoice,onClose, editTxn, defaultType = 'e
         />
       </div>
 
-      <details><summary>Calculator · {Number.isFinite(amountNum)?'₹'+amountNum:amount?'Check expression':'Enter amount'}</summary>
+      <details><summary>Calculator · {Number.isFinite(amountNum)?money(amountNum):amount?'Check expression':'Enter amount'}</summary>
         <div className="keypad">{'789/456*123-0.%+'.split('').map(k=><button key={k} className="btn" onClick={()=>setAmount(amount+k)}>{k}</button>)}
         <button className="btn" onClick={()=>setAmount('')}>C</button><button className="btn" onClick={()=>setAmount(amount.slice(0,-1))}>⌫</button>
         <button className="btn btn-primary" style={{gridColumn:'span 2'}} disabled={!Number.isFinite(amountNum)} onClick={()=>setAmount(String(amountNum))}>= Use amount</button></div>
@@ -201,7 +205,7 @@ export function AddTransactionSheet({ onVoice,onClose, editTxn, defaultType = 'e
             style={{ padding: '5px 9px', fontSize: 12, fontWeight: 700 }}
             onClick={() => addQuickAmount(v)}
           >
-            +₹{v}
+            +{money(v)}
           </button>
         ))}
       </div>

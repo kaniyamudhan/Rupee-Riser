@@ -522,7 +522,7 @@ input:focus, select:focus, textarea:focus {
 
 .streak-flame-icon {
   font-size: 18px;
-  animation: pulse-flame 2s infinite ease-in-out;
+  animation: pulse-flame 2s 2 ease-in-out;
 }
 
 @keyframes pulse-flame {
@@ -1033,7 +1033,7 @@ input:focus, select:focus, textarea:focus {
 }
 
 .gift-3d-box.shake {
-  animation: gift-shake 0.8s ease-in-out infinite;
+  animation: gift-shake 0.8s ease-in-out 2;
 }
 
 @keyframes gift-shake {

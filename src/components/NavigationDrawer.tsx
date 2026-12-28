@@ -15,7 +15,6 @@ import {
   IconCalendar,
   IconBriefcase,
   IconBell,
-  IconHeart,
   IconBook,
   IconShield,
   IconTrophy,
@@ -50,7 +49,6 @@ const DRAWER_ITEMS: DrawerItemDef[] = [
   { id: 'charts', label: 'Financial Analytics', icon: IconBarChart, color: '#34705C' },
   { id: 'calendar', label: 'Calendar Activity', icon: IconCalendar, color: '#FFC83D' },
   { id: 'bills', label: 'Recurring Subscriptions', icon: IconBell, color: '#FFAA24' },
-  { id: 'health', label: 'Personal Wellness', icon: IconHeart, color: '#FF6078' },
   { id: 'diary', label: 'Daily Diary Notes', icon: IconBook, color: '#FFC83D' },
   { id: 'assets', label: 'Accounts & Net Worth', icon: IconBriefcase, color: '#27DDA0' },
   { id: 'vault', label: 'Document Vault', icon: IconShield, color: '#B36931' },
@@ -130,7 +128,7 @@ export function NavigationDrawer({ isOpen, currentPage, onClose, onNavigate, onL
           <div className="row" style={{ alignItems: 'center', gap: 12 }}>
             <img
               src="/logo.png"
-              alt="Rupee Riser Mascot"
+              alt="Rupee Raiser Mascot"
               style={{
                 width: 48,
                 height: 48,
@@ -140,7 +138,7 @@ export function NavigationDrawer({ isOpen, currentPage, onClose, onNavigate, onL
               }}
             />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 18, fontWeight: 800 }}>Rupee Riser</div>
+              <div style={{ fontSize: 18, fontWeight: 800 }}>Rupee Raiser</div>
               <div style={{ fontSize: 12, opacity: 0.88, textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
                 {settings.userName || 'Raiser'}
               </div>
@@ -306,7 +304,7 @@ export function NavigationDrawer({ isOpen, currentPage, onClose, onNavigate, onL
               marginTop: 2
             }}
           >
-            Rupee Riser v2.4.0 • Offline-First PWA
+            Rupee Raiser v2.4.0 • Offline-First PWA
           </div>
         </div>
       </div>

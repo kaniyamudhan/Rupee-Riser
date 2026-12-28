@@ -16,7 +16,10 @@ public class Companion extends Widgets {
     @Override public void onDisabled(Context c){c.getSystemService(AlarmManager.class).cancel(alarm(c));}
     @Override public void onReceive(Context c,Intent i){
         super.onReceive(c,i);
-        if(!AppWidgetManager.ACTION_APPWIDGET_UPDATE.equals(i.getAction())){
+        String action=i.getAction();
+        if("pip.midnight".equals(action)||Intent.ACTION_DATE_CHANGED.equals(action)
+            ||Intent.ACTION_TIME_CHANGED.equals(action)||Intent.ACTION_TIMEZONE_CHANGED.equals(action)
+            ||Intent.ACTION_BOOT_COMPLETED.equals(action)||Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)){
             AppWidgetManager m=AppWidgetManager.getInstance(c);
             onUpdate(c,m,m.getAppWidgetIds(new ComponentName(c,Companion.class)));
         }
@@ -46,45 +49,35 @@ public class Companion extends Widgets {
             List<String> history=new ArrayList<>();
             for(int i=0;i<days.length();i++)history.add(days.getString(i));
             state=new PipState(history,today,h);
+            state.best=Math.max(state.best,data.optInt("best",0));
         }catch(Exception invalid){return;}
-        int run=state.current,best=state.best,mood=state.mood;
-        boolean done=state.done;
-        int[] art={R.drawable.pip_happy,R.drawable.pip_excited,R.drawable.pip_curious,R.drawable.pip_waiting,R.drawable.pip_sleepy,R.drawable.pip_proud,R.drawable.pip_celebrating,R.drawable.pip_pout,R.drawable.pip_welcome};
-        String[] words={"Proud of your little win!","Today’s streak is safe!","Morning! Ready to grow?","One tiny win together?","A quiet minute for a note?","New personal record!",run+" days! Look at us grow.","A little spark tonight?",best>0?"Welcome back! Fresh start?":"Hi, I’m Pip. Let’s grow!"};
-        String style=data.optString("personality","Friendly");
-        int period=h<12?0:h<18?1:2;
-        String[] greeting={"Morning, sunshine!","A little afternoon adventure?","One tiny win tonight?"};
-        String message=words[mood];
-        boolean recent=done&&System.currentTimeMillis()-data.optLong("latest",0)<1800000;
-        if(mood==8)message=(best>0?"Welcome back! ":"Hi, I’m Pip! ")+greeting[period];
-        if(recent&&mood<2)message="Look at you! We did it!";
-        if(!done&&mood!=8&&h%2==1)message=greeting[period];
-        if("Minimal".equals(style))message=done?"Done ✓":"Ready?";
-        else if(mood!=5&&mood!=6){
-            if("Playful".equals(style))message=done?"You bring the wins. I bring confetti!":"Hey superstar! Tiny quest?";
-            if("Motivational".equals(style))message=done?"Consistency builds strength.":"One small step counts.";
-        }
+        long time=System.currentTimeMillis(),age=time-data.optLong("latest",0);
+        String language=data.optString("language","auto");
+        boolean tamil=language.equals("ta")||language.equals("auto")&&Locale.getDefault().getLanguage().equals("ta");
+        Personality p=new Personality(state,h,state.dayNumber,age>=0&&age<1800000,data.optString("personality","Friendly"),tamil);
         try{
-            LocalStore.put(c,"companion",new JSONObject().put("current",run).put("longest",best).put("done",done).put("mascot",mood).put("messageId",style+mood+"."+period+"."+recent+"."+(h%2)).put("refresh",System.currentTimeMillis()).put("actions","habits,expense,diary,dashboard,streak").toString());
+            LocalStore.put(c,"companion",new JSONObject().put("current",state.current).put("longest",state.best)
+                .put("last",state.lastDate).put("done",state.done).put("segment",p.segment).put("mascot",p.face)
+                .put("theme",p.theme).put("messageId",p.id).put("refresh",time).toString());
         }catch(Exception ignored){}
         for(int id:ids){
             Bundle options=m.getAppWidgetOptions(id);
-            int size=PipState.size(options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH),
-                options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT));
-            boolean wide=size>=1,large=size==2;
+            int height=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,140);
+            int width=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,140);
             RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.pip);
-            v.setViewVisibility(R.id.speech,wide?View.VISIBLE:View.GONE);
-            v.setViewVisibility(R.id.more,large?View.VISIBLE:View.GONE);
-            v.setImageViewResource(R.id.pip,art[mood]);
-            v.setOnClickPendingIntent(R.id.pip,PendingIntent.getActivity(c,2,new Intent(c,MainActivity.class).setAction("riser."+state.destination()),PendingIntent.FLAG_IMMUTABLE));
-            line(c,v,R.id.streak,"🔥 "+run+(run==1?" day":" days")+(done?" ✓":"")+(wide?"   ★ Best "+best:""),"streak");
-            line(c,v,R.id.speech,message,"habits");
-            line(c,v,R.id.start,done?"Diary ✦":"Habit Garden",done?"diary":"habits");
-            line(c,v,R.id.garden,"Habits","habits");
-            line(c,v,R.id.add,"+ Entry","expense");
-            line(c,v,R.id.journal,"Diary","diary");
-            line(c,v,R.id.home,"Home","dashboard");
+            v.setInt(R.id.companion,"setBackgroundResource",THEMES[p.theme]);
+            v.setImageViewResource(R.id.pip,ART[p.face]);
+            v.setTextViewText(R.id.speech,p.message);
+            v.setTextViewText(R.id.streak,"🔥 "+state.current+(state.done?" ✓":""));
+            v.setTextViewTextSize(R.id.streak,android.util.TypedValue.COMPLEX_UNIT_SP,Math.max(16,Math.min(30,Math.min(width,height)/7)));
+            Intent open=new Intent(c,MainActivity.class).setAction("riser."+state.destination());
+            v.setOnClickPendingIntent(R.id.companion,PendingIntent.getActivity(c,2,open,PendingIntent.FLAG_IMMUTABLE));
             m.updateAppWidget(id,v);
         }
     }
+    static final int[] THEMES={R.drawable.peach,R.drawable.mint,R.drawable.moon,R.drawable.gold,R.drawable.welcome};
+    static final int[] ART={R.drawable.face_happy,R.drawable.face_excited,R.drawable.face_curious,R.drawable.face_waiting,
+        R.drawable.face_sleepy,R.drawable.face_proud,R.drawable.face_celebrating,R.drawable.face_pout,R.drawable.face_welcome,
+        R.drawable.face_flirt,R.drawable.face_wink,R.drawable.face_side,R.drawable.face_blush,R.drawable.face_cool,
+        R.drawable.face_yawn,R.drawable.face_sleep,R.drawable.face_surprise};
 }

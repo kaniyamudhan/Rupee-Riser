@@ -2,7 +2,8 @@ import {history} from '../data/activity'
 import {summarize,type Activity,type Session} from './engagement'
 import {todayISO} from './date'
 import type {AlertItem} from './alerts'
-import {seal} from './envelope'
+import {Capacitor,registerPlugin} from '@capacitor/core'
+import {seal,unseal} from './envelope'
 import { db } from '../db'
 import { formatMoney } from './money'
 import { applyBudgetBackup } from './budgetRestore'
@@ -81,7 +82,7 @@ export const BACKUP_MODULE_NAMES: Record<BackupModuleId, string> = {
   habits: 'Habits & Habit Completion Logs',
   streaks: 'Daily Streaks & Milestones',
   rewards: 'Rewards, Badges & RR Points',
-  wellness: 'Health & Wellness Logs & Screenings',
+  wellness: 'Legacy health archive',
   diary: 'Daily Diary Notes',
   vault: 'Document Vault (Files & Metadata)',
   settings: 'Profile, Theme & App Preferences'
@@ -235,7 +236,7 @@ export async function buildSelectiveBackup(
     exportedAt: new Date().toISOString(),
     metadata: {
       recordCount: totalRecords,
-      appName: 'Rupee Riser',
+      appName: 'Rupee Raiser',
       modules: selectedModules
     },
     events,rules,companion,
@@ -260,18 +261,25 @@ export async function buildSelectiveBackup(
   }
 }
 
+const backupFile=registerPlugin<{save(input:{sealed:string}):Promise<void>}>('BackupFile')
 export async function downloadSelectiveBackup(
   selectedModules: BackupModuleId[] = ALL_BACKUP_MODULES, password=""
 ): Promise<void> {
   const backup = await buildSelectiveBackup(selectedModules)
   const jsonStr = JSON.stringify(backup, null, 2)
-  const blob = new Blob([password?await seal(jsonStr,password):jsonStr], { type: 'application/json' })
+  const sealed=await seal(jsonStr,password)
+  if(await unseal(sealed,password)!==jsonStr)throw Error('Backup verification failed')
+  if(Capacitor.getPlatform()==='android'){
+    await backupFile.save({sealed})
+    return
+  }
+  const blob = new Blob([sealed], { type: 'application/json' })
   const suffix = selectedModules.length === ALL_BACKUP_MODULES.length ? 'full' : 'selective'
   triggerDownload(blob, `rupee-raiser-${suffix}-backup-${new Date().toISOString().slice(0, 10)}.json`)
 }
 
-export async function downloadFullBackup(): Promise<void> {
-  return downloadSelectiveBackup(ALL_BACKUP_MODULES)
+export async function downloadFullBackup(password:string): Promise<void> {
+  return downloadSelectiveBackup(ALL_BACKUP_MODULES,password)
 }
 
 export interface RestorePreview {
@@ -286,7 +294,7 @@ export function inspectBackupJSON(text: string): RestorePreview {
   const data = JSON.parse(text)
   if(data.version!==undefined&&![1,2].includes(data.version))throw Error('Unsupported backup version')
   if (data.app !== 'rupee-raiser' && data.app !== 'money-manager') {
-    throw new Error('Invalid backup file. Missing Rupee Riser identifier.')
+    throw new Error('Invalid backup file. Missing Rupee Raiser identifier.')
   }
 
   const counts: Record<BackupModuleId, number> = {
@@ -330,7 +338,7 @@ export async function restoreSelectiveBackup(
   const data = JSON.parse(text) as Partial<FullBackupV2>
   if(data.version!==undefined&&![1,2].includes(data.version))throw Error('Unsupported backup version')
   if (data.app !== 'rupee-raiser' && data.app !== 'money-manager') {
-    throw new Error('Not a valid Rupee Riser backup file.')
+    throw new Error('Not a valid Rupee Raiser backup file.')
   }
 
   if(data.transactions?.some(t=>!['expense','income','transfer'].includes(t.type)||!Number.isFinite(t.amount)||t.amount<=0||!t.id||!t.date))throw Error('Invalid transaction in backup')
@@ -645,7 +653,7 @@ export async function generateAndPrintPdfReport(
     db.accounts.toArray(),
     db.goals.toArray(),
     db.habits.toArray(),
-    db.streaks.get('main')
+    history().then(events=>({currentStreak:summarize(events,todayISO()).current}))
   ])
 
   const settings = (settingRow?.value as AppSettings) || ({} as AppSettings)
@@ -677,7 +685,7 @@ export async function generateAndPrintPdfReport(
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Rupee Riser — Financial & Habit Statement Report</title>
+  <title>Rupee Raiser — Financial & Habit Statement Report</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -796,7 +804,7 @@ export async function generateAndPrintPdfReport(
 
   <div class="header">
     <div>
-      <div class="brand-title">Rupee Riser Statement Report</div>
+      <div class="brand-title">Rupee Raiser Statement Report</div>
       <div class="brand-sub">Smart Personal Finance & Daily Growth Sanctuary</div>
     </div>
     <div class="report-meta">
@@ -924,7 +932,7 @@ export async function generateAndPrintPdfReport(
   }
 
   <div class="footer">
-    Generated securely by Rupee Riser Personal Finance Companion • 100% Client-Side Private Storage
+    Generated securely by Rupee Raiser Personal Finance Companion • 100% Client-Side Private Storage
   </div>
 </body>
 </html>`

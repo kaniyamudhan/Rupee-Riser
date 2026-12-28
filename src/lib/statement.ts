@@ -24,7 +24,7 @@ export async function statementRow(fields:string[],mapping:number[],accountId:st
   const amount=Number(signed.replace(/,/g,''))
   if(!/^\d{4}-\d\d-\d\d$/.test(day)||!Number.isFinite(at)||new Date(day+'T00:00:00Z').toISOString().slice(0,10)!==day||
     !/^[+-]?(?:\d+|\d{1,3}(?:,\d{2})*,\d{3}|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(signed)||!amount||Math.abs(amount)>1e12||
-    /otp|password|\bpin\b|verification|pending|failed|declined|request/i.test(description+ref))throw Error('Check date, amount and status on row '+(index+2))
+    /otp|pass.?word|pass.?code|cvv|cvc|upi.?pin|(?:security|auth|login|access).?code|one.?time|\bpin\b|verification|pending|failed|declined|request/i.test(description+ref))throw Error('Check date, amount and status on row '+(index+2))
   const merchant=description.slice(0,64).toLowerCase()
   const reference=ref.toLowerCase()
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([accountId,day,amount,merchant,reference,index])))
