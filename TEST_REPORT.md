@@ -35,3 +35,10 @@ All times are IST on 28 December 2026. See BUILD_VARIANTS.md for complete paths.
 | Standard AAB | 09:13:56 | 20591106 | 34fc2e9f1325db66731d72fb77f3e05858b91248dc537c5383b61e65b83edb05 |
 
 No connected device or emulator. No real permission prompts, signed APK installation, upgrade, Android backup, biometric, alert, launcher or Play Protect tests. JVM tests run before optimization. Packaged checks do not replace runtime tests of optimized code. No web lint script exists.
+
+## Published 3.6.1 standard APK
+
+- `downloads/Rupee-Raiser-3.6.1.apk`, version code 10.
+- Built 28 December 2026 09:46 IST, 20,115,950 bytes.
+- SHA-256 `f14f01fa201c8658bfac856689657101d0f7bb4786e9710ce36b952193f5ce71`.
+- Existing release signer verified. Android 13 Vivo testing confirms Vivo App Store displays its risk warning for this APK. No installation was performed.

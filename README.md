@@ -1,7 +1,7 @@
 <p align="center"><img src="public/logo.png" width="112" alt="Rupee Raiser"></p>
 <h1 align="center">Rupee Raiser</h1>
 <p align="center">A personal finance tracker, habit garden and private diary in one illustrated world.</p>
-<p align="center"><a href="https://github.com/kaniyamudhan/Rupee-Riser/raw/refs/heads/main/downloads/Rupee-Raiser-3.5.apk"><strong>Download Android 3.5</strong></a> · <a href="downloads/SHA256SUMS">SHA-256</a> · <a href="docs/BUILD.md">Build locally</a> · <a href="SECURITY.md">Privacy and security</a></p>
+<p align="center"><a href="https://github.com/kaniyamudhan/Rupee-Riser/raw/refs/heads/main/downloads/Rupee-Raiser-3.6.1.apk"><strong>Download Android 3.6.1</strong></a> · <a href="downloads/SHA256SUMS">SHA-256</a> · <a href="docs/BUILD.md">Build locally</a> · <a href="SECURITY.md">Privacy and security</a></p>
 
 ## Explore the app
 
@@ -33,9 +33,9 @@ Screenshots use synthetic data in a mobile browser. Android launcher placement a
 [Privacy policy](PRIVACY_POLICY.md) · [Security audit](SECURITY_AUDIT.md) · [Backup and migration](RELEASE_SIGNING_GUIDE.md) · [Verification](TEST_REPORT.md)
 
 
-The [signed standard APK](downloads/Rupee-Raiser-3.5.apk) targets Android 7.0 and newer. Package **com.rupeeraiser.web**, version code **8**. Verify the [checksum](downloads/SHA256SUMS) before installing. Keep Android security checks enabled. The standard package excludes direct SMS permissions.
+The [signed standard APK](downloads/Rupee-Raiser-3.6.1.apk) targets Android 7.0 and newer. Package **com.rupeeraiser.web**, version **3.6.1**, version code **10**. Verify the [checksum](downloads/SHA256SUMS) before installing. Keep Android security checks enabled. The standard package excludes direct SMS permissions.
 
-**Upgrading from a debug preview?** The public release has a different signing key. Android will reject an in-place update from a differently signed preview. Do not clear storage or uninstall to resolve that message. Export a backup and verify restoration on a separate device or profile first.
+**Upgrading from a debug preview?** The signed public 3.6.1 release uses the established release key. The older personal debug preview has a different signing key. Android will reject an in-place update from a differently signed preview. Do not clear storage or uninstall to resolve that message. Export a backup and verify restoration on a separate device or profile first.
 
 1. Choose a display name. Optionally select **Open notification access**. On the Android notification access screen, choose Rupee Raiser and review the permission. Manual entry works without it.
 2. In **Smart Inbox**, review selected sources and verify that the listener is connected. The group includes Truecaller, Google Messages, Samsung Messages, supported payment apps and the detected default SMS app when available. Add other trusted packages individually. Some devices hide notification details.
