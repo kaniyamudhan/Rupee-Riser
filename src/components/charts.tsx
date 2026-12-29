@@ -5,9 +5,9 @@ export interface Slice {
   color: string
 }
 
-export function Donut({ select,data, size = 180, thickness = 26 }: { select?:(id:string)=>void; data: Slice[]; size?: number; thickness?: number }) {
+export function Donut({ selected,select,data, size = 180, thickness = 26 }: { selected?:string; select?:(id:string)=>void; data: Slice[]; size?: number; thickness?: number }) {
   const total = data.reduce((s, d) => s + d.value, 0)
-  const radius = (size - thickness) / 2
+  const radius = (size - thickness) / 2 - (select ? 3 : 0)
   const cx = size / 2
   const cy = size / 2
   const circumference = 2 * Math.PI * radius
@@ -29,13 +29,13 @@ export function Donut({ select,data, size = 180, thickness = 26 }: { select?:(id
           const dash = frac * circumference
           const el = (
             <circle
-              key={d.id||d.label} onClick={()=>select?.(d.id||'')} style={{cursor:select?'pointer':undefined}}
+              key={d.id||d.label} onClick={()=>select?.(d.id||'')} style={{opacity:selected&&selected!==d.id?.toString()?0.45:1,transition:"opacity .2s, stroke-width .2s",cursor:select?'pointer':undefined}}
               cx={cx}
               cy={cy}
               r={radius}
               fill="none"
               stroke={d.color}
-              strokeWidth={thickness}
+              strokeWidth={selected===d.id&&selected?thickness+4:thickness}
               strokeDasharray={`${dash} ${circumference - dash}`}
               strokeDashoffset={-offset}
               strokeLinecap="butt"

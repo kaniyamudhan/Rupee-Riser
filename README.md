@@ -1,19 +1,21 @@
 <p align="center"><img src="public/logo.png" width="112" alt="Rupee Raiser"></p>
 <h1 align="center">Rupee Raiser</h1>
 <p align="center">A personal finance tracker, habit garden and private diary in one illustrated world.</p>
-<p align="center"><a href="https://github.com/kaniyamudhan/Rupee-Riser/raw/refs/heads/main/downloads/Rupee-Raiser-3.6.1.apk"><strong>Download Android 3.6.1</strong></a> · <a href="downloads/SHA256SUMS">SHA-256</a> · <a href="docs/BUILD.md">Build locally</a> · <a href="SECURITY.md">Privacy and security</a></p>
+<p align="center"><a href="https://github.com/kaniyamudhan/Rupee-Riser/raw/refs/heads/main/downloads/Rupee-Raiser-4.0.0.apk"><strong>Download Android 4.0.0</strong></a> · <a href="downloads/SHA256SUMS">SHA-256</a> · <a href="docs/BUILD.md">Build locally</a> · <a href="SECURITY.md">Privacy and security</a></p>
+[What changed in 4.0](docs/4.0.md) · [Rapi artwork and state mapping](MASCOT_STATE_MACHINE.md)
+
 
 ## Explore the app
 
 | Life World | Financial dashboard | Habit Garden |
 |:---:|:---:|:---:|
-| <img src="docs/screenshots/world.png" width="255" alt="Map with eight interactive places"> | <img src="docs/screenshots/dashboard.png" width="255" alt="Balance, spending and financial shortcuts"> | <img src="docs/screenshots/Habit.png" width="255" alt="Pip and an active daily streak"> |
+| <img src="docs/screenshots/world.png" width="255" alt="Map with eight interactive places"> | <img src="docs/screenshots/dashboard.png" width="255" alt="Balance, spending and financial shortcuts"> | <img src="docs/screenshots/Habit.png" width="255" alt="Rapi and an active daily streak"> |
 
 Start in **Finance Kingdom** to record income or an expense. Visit **Habit Garden** to plan a month, **Goal Mountain** to track savings, or **Diary Cottage** to write a note. The river flows and the trees remain still. Reduced motion keeps the scene still.
 
 - **Money** · Track accounts, transfers, category budgets, bills and savings goals. Reorder the dashboard or hide sections you rarely use.
 - **Smart Inbox** · Review supported payment notifications, paste a redacted alert or preview CSV or supported text PDF rows. Choose the account and category before confirming. A missing or ambiguous alert needs manual review.
-- **Pip** · Earn one active day for a meaningful action such as completing a habit, writing a diary entry or reviewing your finances. Opening the app and passive captures do not count.
+- **Rapi** · Earn one active day for a meaningful action such as completing a habit, writing a diary entry or reviewing your finances. Opening the app and passive captures do not count.
 - **Personalization** · Choose a calendar wallpaper, switch between day and night themes, and control XP and badge celebrations.
 - **Local data** · Core tracking works offline. No bank login or cloud account is required. Export an encrypted backup before changing installations.
 
@@ -33,14 +35,14 @@ Screenshots use synthetic data in a mobile browser. Android launcher placement a
 [Privacy policy](PRIVACY_POLICY.md) · [Security audit](SECURITY_AUDIT.md) · [Backup and migration](RELEASE_SIGNING_GUIDE.md) · [Verification](TEST_REPORT.md)
 
 
-The [signed standard APK](downloads/Rupee-Raiser-3.6.1.apk) targets Android 7.0 and newer. Package **com.rupeeraiser.web**, version **3.6.1**, version code **10**. Verify the [checksum](downloads/SHA256SUMS) before installing. Keep Android security checks enabled. The standard package excludes direct SMS permissions.
+The [signed standard APK](downloads/Rupee-Raiser-4.0.0.apk) targets Android 7.0 and newer. Package **com.rupeeraiser.web**, version **4.0.0**, version code **11**. Verify the [checksum](downloads/SHA256SUMS) before installing. Keep Android security checks enabled. The standard package excludes direct SMS permissions.
 
-**Upgrading from a debug preview?** The signed public 3.6.1 release uses the established release key. The older personal debug preview has a different signing key. Android will reject an in-place update from a differently signed preview. Do not clear storage or uninstall to resolve that message. Export a backup and verify restoration on a separate device or profile first.
+**Upgrading from a debug preview?** The signed public 4.0.0 release uses the established release key. The older personal debug preview has a different signing key. Android will reject an in-place update from a differently signed preview. Do not clear storage or uninstall to resolve that message. Export a backup and verify restoration on a separate device or profile first.
 
 1. Choose a display name. Optionally select **Open notification access**. On the Android notification access screen, choose Rupee Raiser and review the permission. Manual entry works without it.
 2. In **Smart Inbox**, review selected sources and verify that the listener is connected. The group includes Truecaller, Google Messages, Samsung Messages, supported payment apps and the detected default SMS app when available. Add other trusted packages individually. Some devices hide notification details.
-3. In **Settings**, choose **Add Pip to home screen** and confirm the launcher prompt. If unavailable, use the Android widget picker. Pause the tile in Settings, or long press it on your launcher to remove it.
-4. Open **Habit Garden** to view active days, best streak and Pip’s personality. The retired Daily Journey screen no longer appears. Older session records remain compatible with backups.
+3. In **Settings**, choose **Add Rapi to home screen** and confirm the launcher prompt. If unavailable, use the Android widget picker. Pause the tile in Settings, or long press it on your launcher to remove it.
+4. Open **Habit Garden** to view active days, best streak and Rapi’s personality. The retired Daily Journey screen no longer appears. Older session records remain compatible with backups.
 
 ## Development
 

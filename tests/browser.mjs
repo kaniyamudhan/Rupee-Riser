@@ -167,13 +167,13 @@ const result=await p.evaluate(async()=>{
  const row={...item,accountId:a,categoryId}
  const calls=await Promise.allSettled([confirmEvent(row,date),confirmEvent(row,date)])
  await enqueue({...item,id:'other',source:'bank'})
- const duplicate=(await db.events.get('other')).state
+ const duplicate=(await db.events.get(item.id)).sources.join(',')
  const habit=await addHabit({name:'Walk',frequency:'daily',timeOfDay:'morning',planMonth:'2026-12',icon:'🌱',color:'#456'})
  const rewards=[]
  for(let i=0;i<3;i++)rewards.push((await toggleHabitCompletion(habit.id,date)).pointsAwarded)
  return {diary:(await db.diaryNotes.toArray()).map(n=>n.date).sort(),totals,balances:[balances.get(a),balances.get(b)],protectedAccount,goalComplete,saved,before,after:await db.transactions.count(),confirmed:calls.filter(c=>c.status==='fulfilled').length,duplicate,rewards}
 })
-assert.deepEqual(result,{diary:['2026-12-23','2026-12-24','2026-12-25'],totals:{income:100,expense:12.35,net:87.65},balances:[67.65,20],protectedAccount:true,goalComplete:true,saved:40,before:2,after:3,confirmed:1,duplicate:'Duplicate',rewards:[true,false,false]})
+assert.deepEqual(result,{diary:['2026-12-23','2026-12-24','2026-12-25'],totals:{income:100,expense:12.35,net:87.65},balances:[67.65,20],protectedAccount:true,goalComplete:true,saved:40,before:2,after:3,confirmed:1,duplicate:'Paste,bank',rewards:[true,false,false]})
 console.log('encrypted restore, ledger, goal, habit, concurrent inbox confirm OK')
 for(const width of [320,390,1280]){
  await p.setViewportSize({width,height:844})
@@ -185,7 +185,7 @@ for(const width of [320,390,1280]){
  await p.screenshot({path:'evidence/world-'+width+'.png'})
 }
 await p.setViewportSize({width:390,height:844})
-for(const [name,selector] of [['Finance Kingdom','.page'],['Habit Garden','.garden'],['Goal Mountain','.goal-card'],['Savings Vault','.page'],['Achievement Palace','.page'],['Document Library','.page'],['Personal Home','.page'],['Smart Inbox · 1','.cottage']]){
+for(const [name,selector] of [['Finance Kingdom','.page'],['Habit Garden','.garden'],['Goal Mountain','.goal-card'],['Savings Vault','.page'],['Achievement Palace','.page'],['Document Library','.page'],['Personal Home','.page'],['Smart Inbox · 0','.cottage']]){
  await p.locator('.land').waitFor()
  await click(name)
  await p.waitForSelector('main '+selector)
@@ -227,12 +227,12 @@ const verified=await p.evaluate(async()=>{
  await enqueue(next,true)
  await enqueue({...next,id:'repeat'},true)
  const posted=(await db.events.get('fresh')).state
- const blocked=(await db.events.get('repeat')).state
+ const blocked=(await db.events.get(next.id)).aliases.includes('repeat')
  const {buildSelectiveBackup}=await import('/src/lib/backup.ts')
  const full=await buildSelectiveBackup()
  return [payments.length,unpaid,first,posted,blocked,full.rules.length>0,!full.settings.autoRecord,full.badges.some(b=>b.id==='first_transaction'&&b.unlocked)]
 })
-assert.deepEqual(verified,[1,true,'Review','Auto-saved','Duplicate',true,true,true])
+assert.deepEqual(verified,[1,true,'Review','Auto-saved',true,true,true,true])
 console.log('recurring idempotency, short month, mapped opt-in posting, duplicate, backup and badge OK')
 assert.deepEqual(await p.evaluate(async()=>{
  const {db}=await import('/src/db.ts')
@@ -244,10 +244,10 @@ assert.deepEqual(await p.evaluate(async()=>{
  for(const item of items){await enqueue(item,true);await enqueue(item,true)}
  const accountId=(await db.accounts.toArray())[0].id
  const categoryId=(await db.categories.where('kind').equals('expense').first()).id
- const states=await Promise.all(items.map(async i=>(await db.events.get(i.id)).state))
+ const states=await Promise.all(items.map(async i=>(await db.events.get(i.id))?.state||'merged'))
  await Promise.allSettled(items.map(item=>confirmEvent({...item,accountId,categoryId},'2026-12-27')))
  return [states,await db.transactions.count()-before]
-}),[['Review','Duplicate','Duplicate','Duplicate','Duplicate'],1])
+}),[['Review','merged','merged','merged','merged'],1])
 console.log('₹1 across five sources, replay and single ledger confirmation OK')
 await click('Personal Home')
 await click('Set Up PIN')

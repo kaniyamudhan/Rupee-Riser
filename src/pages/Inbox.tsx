@@ -1,3 +1,8 @@
+import {AccountSheet} from './Assets'
+import {AccountArt} from '../components/AccountArt'
+import {Sheet} from '../components/Sheet'
+import {DuplicateReview} from '../components/DuplicateReview'
+import {ACCOUNT_TYPE_LABELS} from '../data/defaults'
 import {SymbolIcon} from '../components/Symbol'
 import {Statement} from '../components/Statement'
 import {useState} from 'react'
@@ -17,13 +22,21 @@ function Review({item}:{item:AlertItem}){
   const [busy,work]=useState(false)
   const toast=useToast()
   const currency=item.currency||'INR'
+  const [picker,open]=useState(''),eligible=accounts.filter(a=>!a.archived&&(a.currency||'').toUpperCase()===currency)
+  const matches=eligible.filter(a=>{
+    const bank=item.bank&&a.name.toUpperCase().includes(item.bank)
+    if(item.last4&&a.last4)return item.last4===a.last4&&(!item.bank||bank)
+    return bank
+  })
+  const chosen=eligible.find(a=>a.id===row.accountId)||(matches.length===1?matches[0]:undefined)
+  const original=useLiveQuery(async()=>item.match?db.events.get(item.match):Promise.resolve(undefined),[item.match])
   const pending=['Review','Duplicate'].includes(item.state)
   return <article className="card payment-card">
     <header><span className="mail-seal"><SymbolIcon name={item.type==='income'?'Banknote':'Wallet'} size={24}/></span>
       <strong>{item.merchant||'Merchant unknown'}</strong><b>{currency} {item.amount.toLocaleString('en-IN',{minimumFractionDigits:2})}</b>
     </header>
-    {pending&&!item.accountId&&<b>Needs attention · Choose an account</b>}
-    {item.match&&pending&&<b className="duplicate-label">Duplicate candidate</b>}
+    {pending&&!chosen&&<b>Needs attention · Choose an account</b>}
+    {item.match&&pending&&<b className="duplicate-label">Possible duplicate · {original?.merchant} {original?.amount} · {original?.source} {original?.state}</b>}
     <p>{item.type} · {item.source} {item.bank} · {new Date(item.at).toLocaleString()} (capture time) {item.last4&&' ••••'+item.last4}</p>
     {item.reference&&<p>Reference {item.reference}</p>}
     {pending&&<>
@@ -33,12 +46,20 @@ function Review({item}:{item:AlertItem}){
         <label>Amount ({currency})<input aria-label="Amount" className="input" type="number" value={row.amount||''} onChange={e=>change({...row,amount:Number(e.target.value)})}/></label>
         <label>Payment date<input aria-label="Payment date" type="date" className="input" value={date} onChange={e=>setDate(e.target.value)}/></label>
         <label>Direction<select aria-label="Direction" value={row.type} onChange={e=>change({...row,type:e.target.value as AlertItem['type'],categoryId:undefined})}><option value="expense">Expense</option><option value="income">Income</option></select></label>
-        <label>Account<select aria-label="Account" value={row.accountId||''} onChange={e=>change({...row,accountId:e.target.value})}><option value="">Account</option>{accounts.filter(a=>!a.archived&&a.currency===currency).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+        <button className="btn" aria-label="Account" onClick={()=>open('pick')}>{chosen?(row.accountId?'':'Suggested · ')+chosen.name:'Choose account'} ▾</button>
+        {picker==='pick'&&<Sheet title={'Choose account · '+currency} onClose={()=>open('')}>
+          {eligible.map(a=><button className="txn-row rapi-account" key={a.id} onClick={()=>{change({...row,accountId:a.id});open('')}}>
+            <AccountArt type={a.icon||a.type}/><span>{a.name}<br/>{ACCOUNT_TYPE_LABELS[a.type]} {a.instrument} {a.last4&&'••••'+a.last4}</span>{chosen?.id===a.id?'✓':''}
+          </button>)}
+          <p>Only active {currency} accounts can receive this payment.</p>
+          <button className="btn btn-primary" onClick={()=>open('create')}>+ New account</button>
+        </Sheet>}
+        {picker==='create'&&<AccountSheet account={null} currency={currency} onClose={()=>open('pick')} onDelete={()=>{}}/>}
         <label>Category<select aria-label="Category" value={row.categoryId||''} onChange={e=>change({...row,categoryId:e.target.value})}><option value="">Category</option>{categories.filter(c=>c.kind===row.type).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       </div>
-      <div className="payment-actions"><button className="btn btn-primary" disabled={busy||!date||row.amount<=0||!row.accountId||!row.categoryId} onClick={async()=>{
+      <div className="payment-actions"><button className="btn btn-primary" disabled={busy||!date||row.amount<=0||!chosen||!row.categoryId} onClick={async()=>{
         work(true)
-        try{await confirmEvent(row,date);toast.show(' Payment recorded')}
+        try{await confirmEvent({...row,accountId:chosen?.id},date);toast.show(' Payment recorded')}
         catch(e){toast.show(e instanceof Error?e.message:'Unable to save')}
         finally{work(false)}
       }}>{item.match?'Confirm separate payment':'Confirm'}</button>
@@ -77,10 +98,10 @@ export default function Inbox(){
     <button className="btn btn-primary" onClick={async()=>{
       const event=parseAlert(text);write('')
       if(!event)return toast.show('No clear successful payment found')
-      await enqueue(event)
+      if(await enqueue(event))toast.show('Matching alert found. Check existing payments before saving.')
       const state=(await db.events.get(event.id))?.state
       show(!state||state==='Review'||state==='Duplicate'?'Pending':state)
-    }}>Preview payment</button></details><Statement/>
+    }}>Preview payment</button></details><DuplicateReview/><Statement/>
     <select aria-label="Inbox section" value={tab} onChange={e=>show(e.target.value)}>
       {['Pending','Needs attention','Review','Duplicate','Auto-saved','Confirmed','Ignored'].map(t=>
         <option key={t} value={t}>{t} · {t==='Needs attention'?attention.length:t==='Pending'?pending.length:events.filter(e=>e.state===t).length}</option>)}

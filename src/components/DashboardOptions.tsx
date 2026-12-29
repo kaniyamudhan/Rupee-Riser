@@ -22,7 +22,7 @@ export function DashboardOptions(){
     <div className="card">
       <div className="quest-banner">
         <strong>Level up</strong>
-        <img src={settings.noCelebrations?'/pip_happy.webp':'/pip_celebrating.webp'} alt="Pip"/>
+        <img src={settings.noCelebrations?'/rapi.webp':'/rapi_11.webp'} alt="Rapi"/>
       </div>
       <label className="quest-option">
         <i><SymbolIcon name="Star"/></i>

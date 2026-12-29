@@ -16,7 +16,7 @@ import {formatMoney} from '../lib/money'
 import {useToast} from './toast'
 
 export const android=Capacitor.getPlatform()==='android'
-type Status={pipEnabled:boolean;pipCount:number;pinSupported:boolean;metrics:Record<string,string|number>;connected:boolean;permission:boolean;read:boolean;pending:number;access:boolean;personal:boolean;sms:boolean;packages:string[];error:boolean}
+type Status={restricted?:boolean;pipEnabled:boolean;pipCount:number;pinSupported:boolean;metrics:Record<string,string|number>;connected:boolean;permission:boolean;read:boolean;pending:number;access:boolean;personal:boolean;sms:boolean;packages:string[];error:boolean}
 export const native=registerPlugin<{
   testParser(p:{sample:string}):Promise<Partial<AlertItem>>;clearStats():Promise<Status>;recent():Promise<Status>;authenticate():Promise<void>;status():Promise<Status>;access(p?:{defaults:boolean}):Promise<void>;widget(p:{enabled:boolean;pin?:boolean}):Promise<Status>;sms(p:{enabled:boolean}):Promise<Status>
   sharedPayment():Promise<{payment?:Partial<AlertItem>}>
@@ -86,6 +86,7 @@ export function NativeSync({route}:{route:(action:string)=>void}){
 }
 const sources:Record<string,string>={'com.truecaller':'Truecaller','com.google.android.apps.messaging':'Google Messages','com.samsung.android.messaging':'Samsung Messages','com.google.android.apps.nbu.paisa.user':'Google Pay','com.phonepe.app':'PhonePe','net.one97.paytm':'Paytm','in.org.npci.upiapp':'BHIM','com.sbi.lotusintouch':'SBI YONO'}
 export function NativeSettings(){
+  const waiting=useLiveQuery(()=>db.events.where('state').anyOf('Duplicate','Review').count())
   const [pkg,choose]=useState('')
   const [state,set]=useState<Status>()
   const {settings:s,update}=useAppSettings()
@@ -98,7 +99,7 @@ export function NativeSettings(){
     void refresh();window.addEventListener('focus',refresh)
     return ()=>{clearInterval(timer);window.removeEventListener('focus',refresh)}
   },[])
-  return <section className="card cottage"><h3>Smart tracking</h3><ParserLab/>
+  return <section className="card cottage"><h3>Transaction Tracking Health</h3><ParserLab/>
     <p>Android notification access can read all notifications. Only selected sources are parsed locally. Review payments in Smart Inbox.</p>
     {state&&<>
       <button className="btn btn-primary" onClick={()=>native.access({defaults:true}).then(()=>native.status()).then(set).catch(error)}>Enable all supported sources</button>
@@ -110,7 +111,8 @@ export function NativeSettings(){
         <input className="input" aria-label="Additional messaging or bank app package" placeholder="com.example.messages" value={pkg} onChange={e=>choose(e.target.value)}/>
         <button disabled={!pkg.trim()} className="btn">Allow this package</button>
       </form>
-      <p>Listener {state.connected?'connected':'disconnected'} · Personal SMS build {state.personal?'yes':'no'} · Receive {state.permission?'allowed':'off'} · Read {state.read?'allowed':'off'} · {state.pending} queued</p>
+      <p>Background restrictions · {state.restricted==null?"Unavailable":state.restricted?"Restricted":"No Android restriction reported"}. On Vivo, check background activity for both apps and enable payment notification previews. Reconnect to review active alerts. For dismissed alerts share redacted text or import a statement.</p>
+      <p>Listener {state.connected?'connected':'disconnected'} · Personal SMS build {state.personal?'yes':'no'} · Receive {state.permission?'allowed':'off'} · Read {state.read?'allowed':'off'} · {state.pending} queued · {waiting??"…"} awaiting review</p>
       {state.access&&!state.connected&&<p>Access is granted but Android has not connected the listener. Toggle notification access off and on, then refresh.</p>}
       <details><summary>Redacted diagnostics</summary>
         {['Notification','SMS','Parsed at','Synced','Parsed','Duplicates','Rejected','Source','error','Rejected source','Rejected at','Reason'].map((k,i)=>{
@@ -126,10 +128,10 @@ export function NativeSettings(){
     </>}
     <p><label><input type="checkbox" checked={!!s.autoRecord} onChange={e=>update({autoRecord:e.target.checked})}/> Auto-save recognized UPI debits after unlock. Requires a reference, learned merchant category and mapped account. Alerts can be misclassified. Review Auto-saved entries regularly.</label></p>
     {state&&<div className="pip-controls">
-      <div className="quest-banner"><strong>Pip · {state.pipCount} pinned</strong><img src="/pip_happy.webp" alt="Pip"/></div>
-      <label className="quest-option"><span>Show Pip and my streak</span><input type="checkbox" checked={state.pipEnabled} onChange={e=>native.widget({enabled:e.target.checked}).then(set).catch(error)}/></label>
+      <div className="quest-banner"><strong>Rapi · {state.pipCount} pinned</strong><img className="rapi-bounce" src="/rapi.webp" alt="Rapi"/></div>
+      <label className="quest-option"><span>Show Rapi and my streak</span><input type="checkbox" checked={state.pipEnabled} onChange={e=>native.widget({enabled:e.target.checked}).then(set).catch(error)}/></label>
       {!state.pipEnabled&&<p>Paused. Remove the tile by long pressing it on your home screen.</p>}
-      {state.pinSupported&&<button className="btn btn-primary" disabled={!state.pipEnabled} onClick={()=>native.widget({enabled:true,pin:true}).then(set).catch(()=>toast.show('Use the launcher widget picker to add Pip.'))}>Add Pip to home screen</button>}
+      {state.pinSupported&&<button className="btn btn-primary" disabled={!state.pipEnabled} onClick={()=>native.widget({enabled:true,pin:true}).then(set).catch(()=>toast.show('Use the launcher widget picker to add Rapi.'))}>Add Rapi to home screen</button>}
     </div>}
     <h3>Home widgets</h3><p>Long press the launcher, choose Widgets, then drag a Rupee Raiser widget to your home screen. Values reflect the last sync while unlocked.</p>
     <label><input type="checkbox" checked={!!s.widgetValues} onChange={e=>update({widgetValues:e.target.checked})}/> Show amounts and goal on the home screen even when locked</label>

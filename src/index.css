@@ -1729,3 +1729,11 @@ label.card{display:block;margin:12px 0;padding:15px}
 .quick-grid svg{color:var(--primary-purple)}
 :focus-visible{outline:3px solid var(--border-focus);outline-offset:3px}
 @media(max-width:380px){.cottage .row{flex-wrap:wrap}.cottage .btn{padding:6px}.world aside .btn{font-size:13px}}
+.rapi-account{min-height:64px;gap:14px;border-radius:18px;margin-bottom:8px;background:linear-gradient(115deg,#57cdb622,#b18bfa18);text-align:left}
+.rapi-account svg{max-width:42px;max-height:42px}
+@media(prefers-reduced-motion:no-preference){
+.rapi-detail,.mailbox .sheet{animation:rapiEnter .24s ease-out}
+@keyframes rapiEnter{from{opacity:0;transform:translateY(12px)}}
+.rapi-bounce{animation:rapiBob 3s ease-in-out infinite}
+@keyframes rapiBob{50%{transform:translateY(-4px) rotate(4deg)}}
+}

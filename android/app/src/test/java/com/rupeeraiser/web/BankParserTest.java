@@ -4,6 +4,15 @@ import static org.junit.Assert.*;
 import org.junit.Test;
 
 public class BankParserTest {
+    @Test public void updatedTemplates(){
+        String body="Salary credited INR 745.25 to account ending 1234 Transaction ID ABCD889912";
+        java.util.Map<String,String> row=BankParser.parse(BankParser.notificationText("HDFC",body));
+        assertEquals("abcd889912",row.get("reference"));
+        assertEquals("1234",row.get("last4"));
+        assertEquals("income",row.get("type"));
+        for(String status:new String[]{"rejected","in progress","reward","request","OTP","failure","UPI PIN"})
+            assertNull(BankParser.parse(BankParser.notificationText(status,body)));
+    }
     @Test public void rupee(){
         java.util.Map<String,String> row=BankParser.parse("SBI A/c XX1122 debited ₹1 to Tara UPI Ref No. 123456789012 Avl bal Rs.2000");
         assertEquals("1",row.get("amount"));

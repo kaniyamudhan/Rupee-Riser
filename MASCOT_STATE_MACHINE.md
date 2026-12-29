@@ -1,17 +1,30 @@
-# Pip expressions
+# Rapi expressions
 
-Personality.java selects a local English or Tamil phrase and face. The choice is stable for a civil day, time segment, style and engagement state. Consecutive dates advance the rotation across leap days and year boundaries. Different pools can share a phrase. Minimal style intentionally repeats a short status.
+Companion uses the numbered WebPs in android/app/src/main/res/drawable-nodpi. Personality rotates English or Tamil prompts by local day, style and time. The table gives the possible image numbers within each period.
 
-| Local hours | Invitation | Completed |
+| Local hours | Before activity | Completed |
 | --- | --- | --- |
-| 00–05 | Rest, yawn or surprise | Sleep or sleepy smile |
-| 05–11 | Happy, curious or wink | Proud, cool or happy |
-| 11–17 | Side-eye, blush or flirt | Cool, proud or excited |
-| 17–21 | Curious, wink or waiting | Happy, proud or cool |
-| 21–24 | Sleepy or yawning | Peaceful sleep or sleepy smile |
+| 00–05 | 13 sleepy, 12 cozy | 13, 12 |
+| 05–11 | 0 stretch, 1 wave, 2 peek | 1, 7 jump, 5 wink |
+| 11–17 | 3 side-eye, 5, 4 waiting | 8 shades, 7, 1 |
+| 17–21 | 4, 2, 6 worried | 7, 8, 5 |
+| 21–24 | 12, 13 | 12, 13 |
 
-Night overrides daytime celebrations. Daytime milestones and records use gold, recent wins get celebratory messages for 30 minutes, and returning users with a lapsed streak get a pastel welcome. Otherwise peach changes to mint after engagement. No device usage inference is involved.
+Daytime exceptions in priority order
 
-The event log counts distinct local save dates. Habit completion, manual transaction or confirmation, diary content changes, actual goal changes, session actions and review qualify. Opening, capture and automated posting do not. Yesterday carries forward until a day is missed. Best history is retained.
+- January 1 uses 15 lantern with the current activity message.
+- Weekly and 30-day multiples, day 100 and day 365 use 10 crown or 11 confetti.
+- A new record in the dated history uses 9 trophy.
+- Within 30 minutes after activity use 7, 8 or 1.
+- A lapsed streak with previous history uses 14 heart.
 
-Bundled transparent face WebPs share a fruit body and leaves. The provider maps happy, excited, curious, waiting, sleepy, proud, celebrating, pout, welcome, flirt, wink, side, blush, cool, yawn, sleep and surprise. The in-app set also includes blink. Pout is available as reserve art.
+The event log counts distinct local save dates. Habit completion, manual transaction or confirmation, diary content changes, actual goal changes, explicit session actions and review qualify. Opening, capture and automated posting do not. Yesterday carries forward until a day is missed. Stored best counts are retained.
+
+## Bundled artwork
+
+| Pose | Pose | Pose | Pose |
+| --- | --- | --- | --- |
+| ![Stretch](android/app/src/main/res/drawable-nodpi/rapi_0.webp) 0 · Stretch | ![Greeting](android/app/src/main/res/drawable-nodpi/rapi_1.webp) 1 · Greeting | ![Peek](android/app/src/main/res/drawable-nodpi/rapi_2.webp) 2 · Peek | ![Side-eye](android/app/src/main/res/drawable-nodpi/rapi_3.webp) 3 · Side-eye |
+| ![Waiting](android/app/src/main/res/drawable-nodpi/rapi_4.webp) 4 · Waiting | ![Wink](android/app/src/main/res/drawable-nodpi/rapi_5.webp) 5 · Wink | ![Worried](android/app/src/main/res/drawable-nodpi/rapi_6.webp) 6 · Worried | ![Jump](android/app/src/main/res/drawable-nodpi/rapi_7.webp) 7 · Jump |
+| ![Shades](android/app/src/main/res/drawable-nodpi/rapi_8.webp) 8 · Shades | ![Record](android/app/src/main/res/drawable-nodpi/rapi_9.webp) 9 · Record | ![Champion](android/app/src/main/res/drawable-nodpi/rapi_10.webp) 10 · Champion | ![Party](android/app/src/main/res/drawable-nodpi/rapi_11.webp) 11 · Party |
+| ![Cozy](android/app/src/main/res/drawable-nodpi/rapi_12.webp) 12 · Cozy | ![Sleepy](android/app/src/main/res/drawable-nodpi/rapi_13.webp) 13 · Sleepy | ![Comeback](android/app/src/main/res/drawable-nodpi/rapi_14.webp) 14 · Comeback | ![Lantern](android/app/src/main/res/drawable-nodpi/rapi_15.webp) 15 · Lantern |

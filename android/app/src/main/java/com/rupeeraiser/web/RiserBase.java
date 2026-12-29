@@ -45,6 +45,7 @@ public abstract class RiserBase extends Plugin {
         state.put("pipCount",m.getAppWidgetIds(new ComponentName(getContext(),Companion.class)).length);
         state.put("pinSupported",Build.VERSION.SDK_INT>=26&&m.isRequestPinAppWidgetSupported());
         state.put("connected",enabled&&BankListener.connected);
+        if(android.os.Build.VERSION.SDK_INT>=28)state.put("restricted",getContext().getSystemService(android.app.ActivityManager.class).isBackgroundRestricted());
         trackingStatus(state);
         JSObject metrics=new JSObject();
         BankListener.stats(getContext()).getAll().forEach(metrics::put);

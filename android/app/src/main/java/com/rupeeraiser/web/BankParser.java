@@ -48,7 +48,7 @@ final class BankParser {
         if(sensitive(raw))return null;
         String s=normalize(raw).toLowerCase(Locale.ROOT).replaceAll("\\s+"," ");
         s=s.replaceFirst("\\b(?:if )?not (?:you|u|done by you|authori[sz]ed by you)(?:[?.,:! ]|$)"," ");
-        if(s.matches("(?s).*(otp|password|\\bpin\\b|verification|security code|one.time|authenticat|limit|unsent|failed|declined|unsuccessful|pending|request|balance only|offer|cashback|processing|due|scheduled|will be|attempt|initiat|cancelled|\\bnot\\b(?! (?:you|done by you|share|authorized by you)\\b)|passcode|promo|collect|mandate).*"))return null;
+        if(s.matches("(?s).*(otp|password|\\bpin\\b|verification|security code|one.time|authenticat|limit|unsent|failed|failure|rejected|could not|couldn.t|expired|awaiting|in progress|win cash|eligible|pre-approved|reward|pay now|refund expected|declined|unsuccessful|pending|request|balance only|offer|cashback|processing|due|scheduled|will be|attempt|initiat|cancelled|\\bnot\\b(?! (?:you|done by you|share|authorized by you)\\b)|passcode|promo|collect|mandate).*"))return null;
         s=s.split("\\b(?:avl|avail|available|balance|bal)\\b",2)[0];
         if(s.matches(".*(?:upi|a/c|acct|account).*"))
             s=s.replaceFirst("\\b(debited|credited) by (?=\\d)","$1 by INR ");
@@ -68,9 +68,9 @@ final class BankParser {
             double n=Double.parseDouble(event.get("amount"));
             if(n<=0||n>1e12)return null;
             event.put("type",debit?"expense":"income");
-            Matcher ref=Pattern.compile("(?:utr|rrn|upi txn id|ref(?:erence)?(?:[ .]*(?:no|id|number))?)[ .:#-]*([a-z0-9]{8,32})\\b").matcher(s);
+            Matcher ref=Pattern.compile("(?:utr|rrn|upi txn id|transaction id|txn id|ref(?:erence)?(?:[ .]*(?:no|id|number))?)[ .:#-]*([a-z0-9]{8,32})\\b").matcher(s);
             if(ref.find())event.put("reference",ref.group(1));
-            Matcher account=Pattern.compile("(?:a/c|acct|account|card|ac)(?: no[.]?| ending(?: in)?)?[ :.-]*[x*]+[ -]*(\\d{4})\\b").matcher(s);
+            Matcher account=Pattern.compile("(?:a/c|acct|account|card|ac)(?: no[.]?| ending(?: in)?)?[ :.-]*[x*]*[ -]*(\\d{4})\\b").matcher(s);
             if(account.find())event.put("last4",account.group(1));
             Matcher merchant=Pattern.compile("\\b(?:to|from|at) ([a-z]{2,28})\\b").matcher(s);
             if(merchant.find())event.put("merchant",merchant.group(1));

@@ -31,7 +31,7 @@ public class Companion extends Widgets {
             onDisabled(c);
             if(ids.length>0){
                 RemoteViews paused=new RemoteViews(c.getPackageName(),R.layout.pip_paused);
-                line(c,paused,R.id.resume_pip,"Pip paused · Settings","settings");
+                line(c,paused,R.id.resume_pip,"Rapi paused · Settings","settings");
                 m.updateAppWidget(ids,paused);
             }
             return;
@@ -39,7 +39,9 @@ public class Companion extends Widgets {
         Calendar now=Calendar.getInstance();
         int h=now.get(Calendar.HOUR_OF_DAY);
         String today=new java.text.SimpleDateFormat("yyyy-MM-dd",Locale.US).format(now.getTime());
-        now.add(Calendar.DATE,1); now.set(Calendar.HOUR_OF_DAY,0);now.set(Calendar.MINUTE,0);now.set(Calendar.SECOND,2);
+        int next=h<5?5:h<11?11:h<17?17:h<21?21:0;
+        if(next==0)now.add(Calendar.DATE,1);
+        now.set(Calendar.HOUR_OF_DAY,next);now.set(Calendar.MINUTE,0);now.set(Calendar.SECOND,2);
         if(ids.length>0)c.getSystemService(AlarmManager.class).set(AlarmManager.RTC,now.getTimeInMillis(),alarm(c));
         JSONObject data=new JSONObject();
         try{data=new JSONObject(LocalStore.get(c,"snapshot"));}catch(Exception ignored){}
@@ -55,9 +57,10 @@ public class Companion extends Widgets {
         String language=data.optString("language","auto");
         boolean tamil=language.equals("ta")||language.equals("auto")&&Locale.getDefault().getLanguage().equals("ta");
         Personality p=new Personality(state,h,state.dayNumber,age>=0&&age<1800000,data.optString("personality","Friendly"),tamil);
+        int face=h>=5&&h<21&&today.endsWith("-01-01")?15:p.face;
         try{
             LocalStore.put(c,"companion",new JSONObject().put("current",state.current).put("longest",state.best)
-                .put("last",state.lastDate).put("done",state.done).put("segment",p.segment).put("mascot",p.face)
+                .put("last",state.lastDate).put("done",state.done).put("segment",p.segment).put("mascot",face)
                 .put("theme",p.theme).put("messageId",p.id).put("refresh",time).toString());
         }catch(Exception ignored){}
         for(int id:ids){
@@ -66,9 +69,9 @@ public class Companion extends Widgets {
             int width=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,140);
             RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.pip);
             v.setInt(R.id.companion,"setBackgroundResource",THEMES[p.theme]);
-            v.setImageViewResource(R.id.pip,ART[p.face]);
+            v.setImageViewResource(R.id.pip,ART[face]);
             v.setTextViewText(R.id.speech,p.message);
-            v.setTextViewText(R.id.streak,"🔥 "+state.current+(state.done?" ✓":""));
+            v.setTextViewText(R.id.streak,(state.current>=7?"🔥🔥 ":"🔥 ")+state.current+(state.done?" ✓":""));
             v.setTextViewTextSize(R.id.streak,android.util.TypedValue.COMPLEX_UNIT_SP,Math.max(16,Math.min(30,Math.min(width,height)/7)));
             Intent open=new Intent(c,MainActivity.class).setAction("riser."+state.destination());
             v.setOnClickPendingIntent(R.id.companion,PendingIntent.getActivity(c,2,open,PendingIntent.FLAG_IMMUTABLE));
@@ -76,8 +79,5 @@ public class Companion extends Widgets {
         }
     }
     static final int[] THEMES={R.drawable.peach,R.drawable.mint,R.drawable.moon,R.drawable.gold,R.drawable.welcome};
-    static final int[] ART={R.drawable.face_happy,R.drawable.face_excited,R.drawable.face_curious,R.drawable.face_waiting,
-        R.drawable.face_sleepy,R.drawable.face_proud,R.drawable.face_celebrating,R.drawable.face_pout,R.drawable.face_welcome,
-        R.drawable.face_flirt,R.drawable.face_wink,R.drawable.face_side,R.drawable.face_blush,R.drawable.face_cool,
-        R.drawable.face_yawn,R.drawable.face_sleep,R.drawable.face_surprise};
+    static final int[] ART={R.drawable.rapi_0,R.drawable.rapi_1,R.drawable.rapi_2,R.drawable.rapi_3,R.drawable.rapi_4,R.drawable.rapi_5,R.drawable.rapi_6,R.drawable.rapi_7,R.drawable.rapi_8,R.drawable.rapi_9,R.drawable.rapi_10,R.drawable.rapi_11,R.drawable.rapi_12,R.drawable.rapi_13,R.drawable.rapi_14,R.drawable.rapi_15};
 }

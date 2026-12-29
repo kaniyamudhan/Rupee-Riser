@@ -5,9 +5,9 @@ import java.util.*;
 final class Personality {
     // Three daily rotations per state. Resource indexes match Companion.ART.
     static final int[][] FACES={
-        {14,16,15},{0,2,10},{11,12,9},{2,10,3},{4,14,4},
-        {15,4,15},{5,13,0},{13,5,1},{0,5,13},{15,4,15},
-        {6,6,6},{8,8,8},{13,1,5},{5,6,13}
+        {13,12,13},{0,1,2},{3,5,4},{4,2,6},{12,13,12},
+        {13,12,13},{1,7,5},{8,7,1},{7,8,5},{12,13,12},
+        {10,11,10},{14,14,14},{7,8,1},{9,9,9}
     };
     static final String[][] POOLS={
         {"Time for rest","Sweet dreams","Rest easy"},

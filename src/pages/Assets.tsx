@@ -151,7 +151,7 @@ const TYPES: AccountType[] = [
 ]
 const COLORS = ['#5aa469', '#4a8fd4', '#d75a8a', '#e0a33a', '#7a6ff0', '#3fa7a0', '#e5695f', '#8a8f98']
 
-function AccountSheet({
+export function AccountSheet({
   account,
   currency,
   onClose,
@@ -163,6 +163,8 @@ function AccountSheet({
   onDelete: (id: string) => void
 }) {
   const toast=useToast()
+  const [last4,setDigits]=useState(account?.last4||"")
+  const [instrument,setInstrument]=useState<Account["instrument"]>(account?.instrument)
   const [name, setName] = useState(account?.name ?? '')
   const [type, setType] = useState<AccountType>(account?.type ?? 'cash')
   const [icon,setIcon]=useState(account?.icon)
@@ -177,9 +179,9 @@ function AccountSheet({
     const openingBalance=LIABILITY_TYPES.includes(type)?-Math.abs(amount):amount
     if(!Number.isFinite(openingBalance))return toast.show('Enter a valid opening balance')
     if (account) {
-      await updateAccount(account.id, { name: name.trim(), type, icon, openingBalance, color })
+      await updateAccount(account.id, { last4:last4.length===4?last4:undefined,instrument,name: name.trim(), type, icon, openingBalance, color })
     } else {
-      await addAccount({ name: name.trim(), type, icon, openingBalance, color, currency })
+      await addAccount({ last4:last4.length===4?last4:undefined,instrument,name: name.trim(), type, icon, openingBalance, color, currency })
     }
     onClose()
   }
@@ -187,6 +189,8 @@ function AccountSheet({
   return (
     <Sheet title={account ? 'Edit Account' : 'New Account'} onClose={onClose}>
       <div className="field">
+        <label>Payment link<select value={instrument||""} onChange={e=>setInstrument(e.target.value as Account["instrument"]||undefined)}><option value="">None</option><option>Wallet</option><option>Debit card</option><option>Credit card</option></select></label>
+        <label>Last four digits (optional)<input className="input" inputMode="numeric" value={last4} maxLength={4} onChange={e=>setDigits(e.target.value.replace(/[^0-9]/g,""))}/></label>
         <label>Name</label>
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Savings" autoFocus />
       </div>

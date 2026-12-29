@@ -14,6 +14,8 @@ export type AccountType =
 export type CategoryKind = 'expense' | 'income'
 
 export interface Account {
+  last4?:string
+  instrument?:"Wallet"|"Debit card"|"Credit card"
   icon?: AccountType
   id: string
   name: string

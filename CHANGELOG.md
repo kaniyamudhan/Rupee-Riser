@@ -1,3 +1,7 @@
+# Rupee Raiser 4.0.0
+
+[Upgrade notes and verification](docs/4.0.md) cover payment deduplication, account selection, interactive reports, tracking diagnostics and the 16 Rapi poses.
+
 # Rupee Raiser 3.5
 
 Signed personal and standard releases, standard Android bundle, optimized builds, permission and component hardening, encrypted Android document export with readback, local text PDF import, payment sharing and updated privacy controls. See SECURITY_AUDIT.md and TEST_REPORT.md.

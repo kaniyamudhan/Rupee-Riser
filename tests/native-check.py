@@ -26,10 +26,10 @@ assert pip.get(a+'targetCellWidth')==pip.get(a+'targetCellHeight')=='2'
 assert int(pip.get(a+'updatePeriodMillis'))>=1800000
 layout=ET.parse(base/'main/res/layout/pip.xml').getroot()
 assert [node.tag for node in layout]==['TextView','TextView','ImageView']
-assert len(list((base/'main/res/drawable-nodpi').glob('face_*.webp')))>=15
+assert len(list((base/'main/res/drawable-nodpi').glob('rapi_*.webp')))==16
 assert manifest.find('application/receiver[@'+a+'name=".Companion"]') is not None
-print('Pip registration, 2x2 proportions, refresh interval and art passed')
+print('Rapi registration, 2x2 proportions, refresh interval and art passed')
 preview=pip.get(a+'previewImage').split('/')[-1]
 assert (base/'main/res/drawable-nodpi'/(preview+'.webp')).read_bytes()[8:12]==b'WEBP'
-assert [int(n.get(a+'layout_weight')) for n in layout]==[20,20,60]
+assert [int(n.get(a+'layout_weight')) for n in layout]==[22,22,56]
 assert any(x.get(a+'name')=='android.permission.RECORD_AUDIO' for x in manifest.findall('uses-permission'))

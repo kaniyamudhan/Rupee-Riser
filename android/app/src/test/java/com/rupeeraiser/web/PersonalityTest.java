@@ -27,8 +27,8 @@ public class PersonalityTest {
  @Test public void milestone() throws Exception {
   List<String> days=new ArrayList<>();
   for(int i=1;i<=7;i++)days.add("2027-01-0"+i);
-  assertEquals(6,new Personality(new PipState(days,"2027-01-07",8),8,7,false,"Friendly",false).face);
-  assertEquals(8,new Personality(new PipState(days,"2027-01-09",8),8,9,false,"Friendly",false).face);
+  assertEquals(10,new Personality(new PipState(days,"2027-01-07",8),8,7,false,"Friendly",false).face);
+  assertEquals(14,new Personality(new PipState(days,"2027-01-09",8),8,9,false,"Friendly",false).face);
   assertEquals("USD",BankParser.parse("Paid USD 1.23").get("currency"));
  }
 }

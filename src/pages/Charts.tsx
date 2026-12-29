@@ -1,23 +1,29 @@
 import { useMemo, useState } from 'react'
 import { Bars, Donut, TrendLine, type Slice } from '../components/charts'
-import { useAccounts, useCategories, useTransactions } from '../data/useLive'
+import { useAccounts, useCategories } from '../data/useLive'
 import { netWorth, monthTotals, spendByCategory } from '../lib/calc'
 import { shiftMonth } from '../lib/date'
 import { formatMoney } from '../lib/money'
 
+import {db} from '../db'
+import {useLiveQuery} from 'dexie-react-hooks'
+import type {Txn} from '../types'
 interface Props {
+  onEdit:(t:Txn)=>void
   month: string
   currency: string
   locale: string
 }
 
-export function Charts({ month, currency, locale }: Props) {
-  const all = useTransactions()
+export function Charts({ onEdit,month, currency, locale }: Props) {
+  const result=useLiveQuery(()=>db.transactions.toArray().catch(()=>null))
+  const all=result??[]
   const [account,choose]=useState('')
-  const [category,filter]=useState('')
-  const txns=useMemo(()=>all.filter(t=>(!account||t.accountId===account||t.toAccountId===account)&&(!category||t.categoryId===category)),[all,account,category])
+  const [focus,setFocus]=useState({expense:'',income:''})
+  const txns=useMemo(()=>all.filter(t=>(!account||t.accountId===account||t.toAccountId===account)),[all,account])
   const categories = useCategories()
   const accounts = useAccounts()
+  const [summary,selectSummary]=useState('Net worth')
   const [mode, setMode] = useState<'expense' | 'income'>('expense')
 
   const slices: Slice[] = useMemo(() => {
@@ -54,11 +60,19 @@ export function Charts({ month, currency, locale }: Props) {
     })
   }, [all, accounts, month,account])
 
+  if(result===undefined)return <p role="status">Loading report…</p>
+  if(result===null)return <p role="alert">Could not read the ledger.</p>
+  const selected=slices.find(s=>s.id===focus[mode])
+  const category=selected?.id||''
+  const filter=(id:string)=>setFocus({...focus,[mode]:category===id?'':id})
+  const trend=monthlyBars.map(({label},i)=>({label,value:spendByCategory(txns,shiftMonth(month,i-5),mode).get(category)||0}))
+  const money=(n:number)=>formatMoney(n,currency,locale)
+  const flows=monthTotals(txns,month)
   return (
     <div className="page">
       <div className="filters"><select aria-label="Account" value={account} onChange={e=>choose(e.target.value)}><option value="">All accounts</option>{accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select>
-      <select aria-label="Category" value={category} onChange={e=>filter(e.target.value)}><option value="">All categories</option>{categories.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select>
-      <button className="btn" onClick={()=>{choose('');filter('')}}>Reset</button></div>
+      <button className="btn" onClick={()=>filter('')}>All Categories</button>
+      <button className="btn" onClick={()=>{choose('');setFocus({expense:'',income:''})}}>Reset</button></div>
       {/* Gamified Analytics Banner */}
       <div
         className="card"
@@ -116,8 +130,8 @@ export function Charts({ month, currency, locale }: Props) {
         ) : (
           <div className="row" style={{ gap: 18, flexWrap: 'wrap', justifyContent: 'center' }}>
             <div style={{ position: 'relative', display: 'grid', placeItems: 'center' }}>
-              <Donut data={slices} select={filter} />
-              <div style={{ position: 'absolute', textAlign: 'center' }}>
+              <Donut selected={category} data={slices} select={filter} />
+              <div style={{ pointerEvents:'none',position: 'absolute', textAlign: 'center' }}>
                 <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>Total</div>
                 <div style={{ fontWeight: 700, fontSize: 15 }}>
                   {formatMoney(total, currency, locale)}
@@ -126,7 +140,7 @@ export function Charts({ month, currency, locale }: Props) {
             </div>
             <div className="grow" style={{ minWidth: 180 }}>
               {slices.map((s) => (
-                <button onClick={()=>filter(s.id||'')} key={s.id} className="row between" style={{ padding: '5px 0' }}>
+                <button onClick={()=>filter(s.id||'')} key={s.id} className="row between" style={{ minHeight:44,width:'100%',fontWeight:s.id===category?800:400 }}>
                   <span className="row" style={{ gap: 8 }}>
                     <span className="dot" style={{ background: s.color }} />
                     <span style={{ fontSize: 13 }}>{s.label}</span>
@@ -141,15 +155,31 @@ export function Charts({ month, currency, locale }: Props) {
         )}
       </div>
 
-      {category&&<section className="card"><h3>Matching entries</h3>{txns.filter(t=>t.date.startsWith(month)&&t.type===mode).map(t=><p key={t.id}>{t.date} · {t.merchant||t.note} · {formatMoney(t.amount,currency,locale)}</p>)}</section>}
+      {selected&&<section className="card rapi-detail" key={mode+category}>
+        <button className="btn" onClick={()=>filter('')}>Close ×</button>
+        <h3>{selected.label} · {money(selected.value)} ({(100*selected.value/total).toFixed(1)}%)</h3>
+        <p>Previous month {money(trend[4]?.value||0)} · Change {money(selected.value-(trend[4]?.value||0))}</p>
+        <Bars data={trend} color={selected.color}/>
+        <h3>Matching entries</h3>
+        {txns.filter(t=>t.date.startsWith(month)&&t.type===mode&&(t.categoryId??'uncategorized')===category).map(t=><button className="txn-row" key={t.id} onClick={()=>onEdit(t)}>{t.date} · {t.merchant||t.note||selected.label} · {money(t.amount)} · Edit</button>)}
+      </section>}
+      <section className="card">Cash flow · {money(flows.income)} in · {money(flows.expense)} out<br/>Net savings · {money(flows.net)}</section>
       <div className="card">
         <div className="card-title">Last 6 months · {mode}</div>
         <Bars data={monthlyBars} color={mode === 'expense' ? 'var(--expense)' : 'var(--income)'} />
       </div>
 
       <div className="card">
-        <div className="card-title">Net worth trend</div>
-        <TrendLine points={netWorthTrend} />
+        <div className="filters">{['Net worth','Savings','Cash flow'].map(label=>
+          <button key={label} className="btn" aria-pressed={summary===label} onClick={()=>selectSummary(label)}>{summary===label?'✓ ':''}{label}</button>)}</div>
+        <h3>{summary} · {month}</h3>
+        {summary==='Net worth'?<><strong>{money(netWorthTrend[5]||0)}</strong><TrendLine points={netWorthTrend}/></>:
+          summary==='Savings'?<TrendLine points={monthlyBars.map((_,i)=>monthTotals(txns,shiftMonth(month,i-5)).net)}/>:
+          monthlyBars.map((_,i)=>{
+            const period=shiftMonth(month,i-5)
+            const totals=monthTotals(txns,period)
+            return <p key={period}>{period} · In {money(totals.income)} · Out {money(totals.expense)}</p>
+          })}
         <div className="row between" style={{ marginTop: 6 }}>
           <span className="dim" style={{ fontSize: 12 }}>
             {shiftMonth(month, -5).slice(0, 7)}

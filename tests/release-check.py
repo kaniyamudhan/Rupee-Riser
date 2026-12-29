@@ -52,7 +52,7 @@ for flavor in ['standard','personal']:
     run(tools/'zipalign','-c','4',apk)
     info=run(tools/'aapt','dump','badging',apk)
     print(info.splitlines()[0])
-    for term in ["name='com.rupeeraiser.web'","versionCode='10'","versionName='3.6.1'","targetSdkVersion:'36'","application-label:'Rupee Raiser'"]:
+    for term in ["name='com.rupeeraiser.web'","versionCode='11'","versionName='4.0.0'","targetSdkVersion:'36'","application-label:'Rupee Raiser'"]:
         assert term in info,term
     assert 'application-debuggable' not in info
     assert set(x.split("'")[1] for x in info.splitlines() if x.startswith('uses-permission:'))==allowed

@@ -445,7 +445,7 @@ export default function App() {
           ) : page === 'goals' ? (
             <GoalsPage currency={settings.currency} locale={settings.locale} />
           ) : page === 'charts' ? (
-            <Charts month={month} currency={settings.currency} locale={settings.locale} />
+            <Charts onEdit={openEdit} month={month} currency={settings.currency} locale={settings.locale} />
           ) : page === 'budgets' ? (
             <Budgets month={month} currency={settings.currency} locale={settings.locale} />
           ) : page === 'calendar' ? (
