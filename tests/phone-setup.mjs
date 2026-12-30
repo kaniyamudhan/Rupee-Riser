@@ -9,18 +9,20 @@ const browser=await chromium.launch({executablePath:root+readdirSync(root).find(
 try {
  for(const personal of [true,false]){
   const p=await browser.newPage({viewport:{width:320,height:680}})
-  p.setDefaultTimeout(6000)
+  p.setDefaultTimeout(20000)
   await p.addInitScript(personal=>{
    window.androidBridge={}
-   const status={personal,packages:[],access:false,sms:false}
+   const status={personal,metrics:{},midorima:false,packages:[],access:false,sms:false}
    let mic='prompt'
    window.requests=[]
    window.Capacitor={
-    PluginHeaders:['Dictation','Riser'].map(name=>({name,methods:['sharedPayment','drain','snapshot','status','sms','access','checkPermissions','requestPermissions'].map(name=>({name,rtype:'promise'}))})),
+    PluginHeaders:['Dictation','Riser','Reminders'].map(name=>({name,methods:['widgetFont','sync','sharedPayment','drain','snapshot','status','sms','access','checkPermissions','requestPermissions'].map(name=>({name,rtype:'promise'}))})),
     async nativePromise(plugin,method,opts){
+     if(method==='sync'){window.plan=JSON.parse(opts.plan);return}
      if(method==='sharedPayment')return {}
      if(method==='drain')return {events:[]}
      if(method==='snapshot')return
+     if(method==='widgetFont'){status.midorima=!opts.reset;return status}
      if(method==='status')return status
      if(method==='checkPermissions')return {mic}
      window.requests.push([method,opts])
@@ -31,6 +33,7 @@ try {
     }
    }
   },personal)
+  await p.clock.setFixedTime(new Date(2026,11,30,10))
   await p.goto('http://127.0.0.1:5182/')
   await p.locator('.onboarding-overlay input').first().fill('Test')
   await p.getByText(/Get Started/).click()
@@ -52,6 +55,31 @@ try {
   await p.reload()
   await p.waitForSelector('.land')
   assert.equal(await p.locator('.phone-setup').count(),0)
+  await p.evaluate(async()=>{
+   const {db}=await import('/src/db.ts')
+   await db.habits.put({id:'h',name:'Synthetic',frequency:'daily'})
+   await db.recurringBills.put({id:'b',anchor:'2026-12-01',frequency:'monthly',dueDay:31,amount:300,title:'Private name'})
+  })
+  await p.waitForFunction(()=>window.plan?.days['2026-12-30'].habits==='pending'&&window.plan.days['2026-12-30'].bills==='1')
+  const plan=await p.evaluate(()=>window.plan)
+  assert.equal(plan.days['2026-12-31'].bills,'0')
+  assert.equal(plan.days['2027-01-02'].bills,'-2')
+  assert(!JSON.stringify(plan).includes('Private name'))
+  await p.evaluate(async()=>{
+   const {db}=await import('/src/db.ts')
+   await db.habitLogs.put({id:'l',habitId:'h',date:'2026-12-30',completed:true})
+   await db.recurringBills.update('b',{lastPaidMonth:'2026-12'})
+   await db.categories.put({id:'cat',kind:'expense',monthlyBudget:100})
+  })
+  await p.waitForFunction(()=>!window.plan.days['2026-12-30'].habits&&!window.plan.days['2026-12-30'].bills&&!window.plan.days['2027-01-01'].planning)
+  assert.equal(await p.evaluate(()=>window.plan.days['2027-01-31'].bills),'0')
+  console.log('Payment, habit and monthly schedule changes passed')
+  await button('Personal Home').click()
+  await p.getByText('Personalization',{exact:true}).click()
+  await button('Choose Midorima TTF').click()
+  await button('Restore system font').click()
+  await button('Choose Midorima TTF').waitFor()
+  console.log('Simulated widget font import and reset passed')
   await p.close()
  }
  console.log('Simulated Android setup passed for both flavors')

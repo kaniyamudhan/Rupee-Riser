@@ -398,7 +398,7 @@ export default function App() {
           if(action==='streak')setPage('habits')
           if(action==='voice')setVoiceOpen(true)
           if(action==='dashboard'){showDashboard(true);setPage('home')}
-          if(action==='inbox'||action==='transactions'||action==='diary'||action==='habits'||action==='goals')setPage(action)
+          if(action==='bills'||action==='budgets'||action==='inbox'||action==='transactions'||action==='diary'||action==='habits'||action==='goals')setPage(action)
         }}/>}
         <main className="desktop-content">
           <Suspense fallback={
@@ -414,12 +414,6 @@ export default function App() {
               currency={settings.currency}
               locale={settings.locale}
               userName={settings.userName}
-              onEdit={openEdit}
-              onSeeAll={() => setPage('transactions')}
-              onBudgets={() => setPage('budgets')}
-              onGoals={() => setPage('goals')}
-              onVoice={() => setVoiceOpen(true)}
-              onAddTransaction={(t) => handleQuickAdd(t || 'expense')}
               onNavigate={(p) => setPage(p)}
               onOpenProfile={() => setProfileOpen(true)}
               onOpenDrawer={() => setDrawerOpen(true)}
@@ -467,7 +461,7 @@ export default function App() {
           ) : page === 'badges' ? (
             <BadgesPage />
           ) : (
-            <Settings onPinConfigured={() => setUnlockedSession(true)} />
+            <Settings go={setPage} onPinConfigured={() => setUnlockedSession(true)} />
           )}
           </Suspense>
         </main>

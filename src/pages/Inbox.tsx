@@ -35,12 +35,10 @@ function Review({item}:{item:AlertItem}){
     <header><span className="mail-seal"><SymbolIcon name={item.type==='income'?'Banknote':'Wallet'} size={24}/></span>
       <strong>{item.merchant||'Merchant unknown'}</strong><b>{currency} {item.amount.toLocaleString('en-IN',{minimumFractionDigits:2})}</b>
     </header>
-    {pending&&!chosen&&<b>Needs attention · Choose an account</b>}
+    <p>{item.type} · {new Date(item.at).toLocaleDateString()} {item.last4&&'••••'+item.last4}</p>
     {item.match&&pending&&<b className="duplicate-label">Possible duplicate · {original?.merchant} {original?.amount} · {original?.source} {original?.state}</b>}
-    <p>{item.type} · {item.source} {item.bank} · {new Date(item.at).toLocaleString()} (capture time) {item.last4&&' ••••'+item.last4}</p>
-    {item.reference&&<p>Reference {item.reference}</p>}
     {pending&&<>
-      <p>{item.match?'Possible duplicate. Check the original before recording separately.':'Check the date, amount and direction. Corrections inform future suggestions.'}</p>
+      <details open={!chosen||!row.categoryId}><summary>{chosen?.name||'Choose account'} · Review details</summary>
       <div className="payment-fields">
         <label>Merchant<input aria-label="Merchant" placeholder="Merchant" className="input" value={row.merchant||''} onChange={e=>change({...row,merchant:e.target.value})}/></label>
         <label>Amount ({currency})<input aria-label="Amount" className="input" type="number" value={row.amount||''} onChange={e=>change({...row,amount:Number(e.target.value)})}/></label>
@@ -57,27 +55,21 @@ function Review({item}:{item:AlertItem}){
         {picker==='create'&&<AccountSheet account={null} currency={currency} onClose={()=>open('pick')} onDelete={()=>{}}/>}
         <label>Category<select aria-label="Category" value={row.categoryId||''} onChange={e=>change({...row,categoryId:e.target.value})}><option value="">Category</option>{categories.filter(c=>c.kind===row.type).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
       </div>
-      <div className="payment-actions"><button className="btn btn-primary" disabled={busy||!date||row.amount<=0||!chosen||!row.categoryId} onClick={async()=>{
+</details>      <div className="payment-actions"><button className="btn btn-primary" disabled={busy||!date||row.amount<=0||!chosen||!row.categoryId} onClick={async()=>{
         work(true)
         try{await confirmEvent({...row,accountId:chosen?.id},date);toast.show(' Payment recorded')}
         catch(e){toast.show(e instanceof Error?e.message:'Unable to save')}
         finally{work(false)}
       }}>{item.match?'Confirm separate payment':'Confirm'}</button>
       <button className="btn" disabled={busy} onClick={async()=>{
-        if(await confirmAction('Ignore '+currency+' '+item.amount+' from '+item.source+'? No ledger entry will be created.')){
+        if(await confirmAction('Reject '+currency+' '+item.amount+' from '+item.source+'? No ledger entry will be created.')){
           await db.events.where('id').equals(row.id).filter(x=>x.state===item.state).modify({state:'Ignored'})
         }
-      }}>Ignore</button>
-      <button className="btn remove-limit" disabled={busy} onClick={async()=>{
-        if(!await confirmAction('Delete this '+currency+' '+item.amount+' alert? This removes its review record. If imported again it may reappear. Your ledger will not change.'))return
-        try{
-          await db.events.where('id').equals(row.id).filter(x=>x.state===item.state).delete()
-        }catch{toast.show('Could not delete this alert')}
-      }}>Delete</button></div>
-    </>}
+      }}>Reject</button>
+</div>    </>}
   </article>
 }
-export default function Inbox(){
+export default function Inbox({settings=false}:{settings?:boolean}){
   const events=useLiveQuery(()=>db.events.orderBy('at').reverse().toArray(),[],[])
   const rules=useLiveQuery(()=>db.settings.where('key').startsWithAnyOf('mapping:','merchant:').toArray(),[],[])
   const categories=useCategories(),accounts=useAccounts()
@@ -87,12 +79,21 @@ export default function Inbox(){
   const pending=events.filter(e=>e.state==='Review'||e.state==='Duplicate')
   const attention=pending.filter(e=>!e.accountId||!e.categoryId)
   const list=tab==='Needs attention'?attention:tab==='Pending'?pending:events.filter(e=>e.state===tab)
-  return <div className="cottage mailbox">
-    <header className="mail-head">
+  if(!settings)return <div className="cottage mailbox">    <header className="mail-head">
       <span className="mail-seal"><SymbolIcon name="Inbox" size={32}/></span>
       <div><h2>Smart Inbox</h2><span role="status">{pending.length?pending.length+' awaiting review':'All caught up'}</span></div>
     </header>
-    <details><summary><SymbolIcon name="Clipboard"/> Paste a payment alert</summary>
+{pending.map(item=><Review key={item.id} item={item}/>)}</div>
+  return <div className="cottage mailbox">
+    {android?<NativeSettings/>:<ParserLab/>}
+    <details><summary>Detection history</summary>
+    <select aria-label="Inbox section" value={tab} onChange={e=>show(e.target.value)}>
+      {['Pending','Needs attention','Review','Duplicate','Auto-saved','Confirmed','Ignored'].map(t=>
+        <option key={t} value={t}>{t} · {t==='Needs attention'?attention.length:t==='Pending'?pending.length:events.filter(e=>e.state===t).length}</option>)}
+    </select>
+    {list.map(item=><Review key={item.id} item={item}/>)}
+    {!list.length&&<div className="mail-empty"><SymbolIcon name="CircleCheck" size={32}/><p>No payments in this section.</p></div>}
+</details>    <details><summary><SymbolIcon name="Clipboard"/> Paste a payment alert</summary>
     <p>Use a successful INR, USD, GBP, CAD, AUD, SGD or EUR payment message without passwords or codes. You review it before saving.</p>
     <textarea className="input" placeholder="Paste payment text" value={text} onChange={e=>write(e.target.value)}/>
     <button className="btn btn-primary" onClick={async()=>{
@@ -102,19 +103,12 @@ export default function Inbox(){
       const state=(await db.events.get(event.id))?.state
       show(!state||state==='Review'||state==='Duplicate'?'Pending':state)
     }}>Preview payment</button></details><DuplicateReview/><Statement/>
-    <select aria-label="Inbox section" value={tab} onChange={e=>show(e.target.value)}>
-      {['Pending','Needs attention','Review','Duplicate','Auto-saved','Confirmed','Ignored'].map(t=>
-        <option key={t} value={t}>{t} · {t==='Needs attention'?attention.length:t==='Pending'?pending.length:events.filter(e=>e.state===t).length}</option>)}
-    </select>
-    {list.map(item=><Review key={item.id} item={item}/>)}
-    {!list.length&&<div className="mail-empty"><SymbolIcon name="CircleCheck" size={32}/><p>No payments in this section.</p></div>}
     <details><summary>Local rules · {rules.length}</summary>{rules.map(r=>{
       const options=r.key.startsWith('mapping:')?accounts.filter(a=>!a.archived):categories.filter(c=>c.kind===r.key.split(':')[1])
       return <div key={r.key}>{r.key}<select aria-label={r.key} value={String(r.value)} onChange={e=>db.settings.update(r.key,{value:e.target.value})}>
         {options.map(option=><option key={option.id} value={option.id}>{option.name}</option>)}</select>
       <button className="btn" onClick={async()=>{if(await confirmAction('Remove '+r.key+' for future payments?'))await db.settings.delete(r.key)}}>Delete rule</button></div>
     })}</details>
-    {android?<NativeSettings/>:<ParserLab/>}
   </div>
 }
 

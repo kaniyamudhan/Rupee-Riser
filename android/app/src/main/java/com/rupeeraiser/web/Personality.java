@@ -5,23 +5,23 @@ import java.util.*;
 final class Personality {
     // Three daily rotations per state. Resource indexes match Companion.ART.
     static final int[][] FACES={
-        {13,12,13},{0,1,2},{3,5,4},{4,2,6},{12,13,12},
-        {13,12,13},{1,7,5},{8,7,1},{7,8,5},{12,13,12},
-        {10,11,10},{14,14,14},{7,8,1},{9,9,9}
+        {13,12,13},{0,1,2},{3,17,4},{4,2,6},{12,13,12},
+        {13,12,13},{1,7,5},{8,16,1},{7,8,5},{12,13,12},
+        {10,11,10},{14,14,14},{7,16,1},{9,9,9}
     };
     static final String[][] POOLS={
-        {"Time for rest","Sweet dreams","Rest easy"},
-        {"Morning, sunshine!","A tiny win?","Come say hi!"},
-        {"A minute for me?","Hey, superstar!","Hey you!"},
-        {"Sunset win?","One little step?","Say hi!"},
+        {"Still awake, detective?","Sweet dreams","Rest easy"},
+        {"Morning, legend!","A tiny win?","Come say hi!"},
+        {"Busy being a millionaire?","Plot twist! One task?","One minute. My offer."},
+        {"Plot twist: still time!","One little step?","Say hi!"},
         {"A tiny win?","Ready to rest?","Wind down?"},
         {"Rest well","Sweet dreams","Sleep tight"},
         {"Starting strong!","On fire!","Morning win!"},
-        {"Smooth moves!","Streak safe!","Great work!"},
+        {"Smooth moves!","Streak safe!","Absolute legend!"},
         {"You did it!","Time to relax","Well done!"},
         {"Sweet dreams!","Rest well!","Good night!"},
         {"✦ Milestone! ✦","★ Big win!","Shining bright!"},
-        {"Welcome back!","Hello again!","Lovely to see you!"},
+        {"Comeback season!","We go again!","Lovely to see you!"},
         {"Look at you!","We did it!","Great start!"},
         {"New best!","Record day!","Best run yet!"}
     };
@@ -59,6 +59,6 @@ final class Personality {
         face=FACES[row][i];
         id=(tamil?"ta":"en")+row+"."+i+"."+style;
         message="Minimal".equals(style)&&!night?
-            (s.done?(tamil?"முடிந்தது ✓":"Done ✓"):(tamil?"தயாரா?":"Ready?")):(tamil?TA:POOLS)[row][i];
+            (s.done?(tamil?"முடிந்தது ✓":"Done!"):(tamil?"தயாரா?":"Ready?")):(tamil?TA:POOLS)[row][i];
     }
 }

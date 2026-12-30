@@ -18,7 +18,7 @@ public class MainActivity extends BridgeActivity {
                 if(payment!=null)payment.forEach(fields::put);
             }catch(RuntimeException ignored){}
             shared.set(fields);
-        }else if(action!=null&&action.matches("riser[.](dashboard|voice|expense|income|transactions|goals|streak|settings|diary|habits)")){
+        }else if(action!=null&&action.matches("riser[.](dashboard|voice|expense|income|transactions|goals|streak|settings|diary|habits|inbox|budgets|bills)")){
             clean.setAction(action);
         }
         return clean;
@@ -26,6 +26,7 @@ public class MainActivity extends BridgeActivity {
     @Override public void onCreate(Bundle state) {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         registerPlugin(BackupFile.class);
+        registerPlugin(Reminders.class);
         registerPlugin(Dictation.class);
         registerPlugin(Riser.class);
         setIntent(sanitize(getIntent()));

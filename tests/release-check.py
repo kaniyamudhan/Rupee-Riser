@@ -21,7 +21,7 @@ def verify(path):
         print('Native libraries', [n for n in z.namelist() if n.endswith('.so')])
         assert not any(n.endswith(('.jks','.keystore','.p12','.pass','.apk')) for n in z.namelist())
         dex=b''.join(z.read(n) for n in z.namelist() if n.endswith('.dex'))
-        for name in ['Riser','BackupFile','Dictation','Companion','BankListener','Widgets$Quick']:
+        for name in ['Riser','BackupFile','Dictation','Reminders','Companion','BankListener','Widgets$Quick']:
             assert ('Lcom/rupeeraiser/web/'+name+';').encode() in dex,name
         for marker in [b'android.permission.READ_SMS',b'android.permission.RECEIVE_SMS',b'readRecent']:
             assert (marker in dex)==('personal' in str(path)),marker
@@ -36,15 +36,16 @@ for flavor in ['standard','personal']:
         assert (app.get(a+'debuggable')=='true')==(mode=='Debug')
         assert app.get(a+'allowBackup')==app.get(a+'usesCleartextTraffic')=='false'
         permissions={x.get(a+'name') for x in root.findall('uses-permission')}
-        allowed={'android.permission.'+p for p in ['RECORD_AUDIO','RECEIVE_BOOT_COMPLETED','INTERNET','USE_BIOMETRIC']}
+        allowed={'android.permission.'+p for p in ['POST_NOTIFICATIONS','MODIFY_AUDIO_SETTINGS','RECORD_AUDIO','RECEIVE_BOOT_COMPLETED','INTERNET','USE_BIOMETRIC']}
         allowed.add('com.rupeeraiser.web.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION')
         if flavor=='personal':allowed.update(['android.permission.RECEIVE_SMS','android.permission.READ_SMS'])
         assert permissions==allowed,permissions
         for node in app:
             if node.get(a+'exported')=='true' and not node.get(a+'name').endswith('.MainActivity'):
-                assert node.get(a+'permission') in {'android.permission.BROADCAST_SMS','android.permission.DUMP'}
+                assert node.get(a+'permission') in {'android.permission.BROADCAST_SMS','android.permission.DUMP','android.permission.BIND_JOB_SERVICE'}
                 if mode=='Release':assert node.get(a+'permission')!='android.permission.DUMP'
         print(key,'manifest OK')
+    if flavor=="personal" and os.environ.get("RR_STANDARD_ONLY")=="1":continue
     apk=build/f'outputs/apk/{flavor}/release/app-{flavor}-release.apk'
     verify(apk)
     sig=run(tools/'apksigner','verify','--print-certs',apk)
@@ -52,7 +53,7 @@ for flavor in ['standard','personal']:
     run(tools/'zipalign','-c','4',apk)
     info=run(tools/'aapt','dump','badging',apk)
     print(info.splitlines()[0])
-    for term in ["name='com.rupeeraiser.web'","versionCode='11'","versionName='4.0.0'","targetSdkVersion:'36'","application-label:'Rupee Raiser'"]:
+    for term in ["name='com.rupeeraiser.web'","versionCode='13'","versionName='4.0.0'","targetSdkVersion:'36'","application-label:'Rupee Raiser'"]:
         assert term in info,term
     assert 'application-debuggable' not in info
     assert set(x.split("'")[1] for x in info.splitlines() if x.startswith('uses-permission:'))==allowed

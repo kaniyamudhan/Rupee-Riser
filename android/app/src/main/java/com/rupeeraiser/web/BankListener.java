@@ -29,6 +29,7 @@ public class BankListener extends NotificationListenerService {
         p.edit().putInt(key,p.getInt(key,0)+1).apply();
     }
     @Override public void onNotificationPosted(StatusBarNotification n){
+        if(!LocalStore.prefs(this).getBoolean("detection",true)||n.getPackageName().equals(getPackageName()))return;
         String source=n.getPackageName();
         if(!LocalStore.prefs(this).getBoolean("source."+source,false)
             &&!(supported.contains(source)&&LocalStore.prefs(this).getBoolean(source,false)))return;

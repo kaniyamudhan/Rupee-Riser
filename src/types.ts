@@ -279,7 +279,10 @@ export interface RecurringBill {
   categoryId: string
   accountId: string
   dueDay: number // 1-31
-  frequency: 'monthly' | 'quarterly' | 'yearly'
+  frequency: 'monthly' | 'quarterly' | 'yearly' | 'weekly' | 'custom'
+  anchor?:string
+  intervalDays?:number
+  payments?:Record<string,{accountId:string;txn?:string;amount:number;at:number}>
   autoPay?: boolean
   lastPaidMonth?: string // YYYY-MM
   createdAt: number

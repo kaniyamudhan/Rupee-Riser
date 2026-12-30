@@ -16,8 +16,10 @@ import {formatMoney} from '../lib/money'
 import {useToast} from './toast'
 
 export const android=Capacitor.getPlatform()==='android'
-type Status={restricted?:boolean;pipEnabled:boolean;pipCount:number;pinSupported:boolean;metrics:Record<string,string|number>;connected:boolean;permission:boolean;read:boolean;pending:number;access:boolean;personal:boolean;sms:boolean;packages:string[];error:boolean}
+type Status={midorima:boolean;detection:boolean;restricted?:boolean;pipEnabled:boolean;pipCount:number;pinSupported:boolean;metrics:Record<string,string|number>;connected:boolean;permission:boolean;read:boolean;pending:number;access:boolean;personal:boolean;sms:boolean;packages:string[];error:boolean}
 export const native=registerPlugin<{
+  widgetFont(p:{reset:boolean}):Promise<Status>
+  detection(p:{enabled:boolean}):Promise<Status>
   testParser(p:{sample:string}):Promise<Partial<AlertItem>>;clearStats():Promise<Status>;recent():Promise<Status>;authenticate():Promise<void>;status():Promise<Status>;access(p?:{defaults:boolean}):Promise<void>;widget(p:{enabled:boolean;pin?:boolean}):Promise<Status>;sms(p:{enabled:boolean}):Promise<Status>
   sharedPayment():Promise<{payment?:Partial<AlertItem>}>
   pickSource():Promise<{pkg?:string}>
@@ -92,16 +94,18 @@ export function NativeSettings(){
   const {settings:s,update}=useAppSettings()
   const goals=useGoals()
   const toast=useToast()
-  const error=()=>toast.show('Check notification access and SMS permissions in Android Settings.')
+  const error=()=>toast.show('Check notification access in Android Settings.')
   useEffect(()=>{
     const refresh=()=>native.status().then(set).catch(error)
     const timer=setInterval(refresh,10000)
     void refresh();window.addEventListener('focus',refresh)
     return ()=>{clearInterval(timer);window.removeEventListener('focus',refresh)}
   },[])
-  return <section className="card cottage"><h3>Transaction Tracking Health</h3><ParserLab/>
+  return <section className="card cottage"><h3>Payment detection</h3><ParserLab/>
     <p>Android notification access can read all notifications. Only selected sources are parsed locally. Review payments in Smart Inbox.</p>
     {state&&<>
+      <label><input type="checkbox" checked={state.detection} onChange={e=>native.detection({enabled:e.target.checked}).then(set).catch(error)}/> Detect payments · {state.detection&&state.connected&&state.access&&state.packages.length?"Active":"Inactive"}</label>
+      <details><summary>Supported sources</summary>
       <button className="btn btn-primary" onClick={()=>native.access({defaults:true}).then(()=>native.status()).then(set).catch(error)}>Enable all supported sources</button>
       <button className="btn" onClick={()=>native.access().catch(error)}>Notification access · {state.access?'On':'Off'} →</button>
       {Object.entries({...Object.fromEntries(state.packages.map(k=>[k,k])),...sources}).map(([pkg,name])=><p key={pkg}><label><input type="checkbox" checked={state.packages.includes(pkg)} onChange={e=>native.selectSource({pkg,enabled:e.target.checked}).then(set).catch(error)}/> {name} · {state.packages.includes(pkg)?"On":"Off"}</label></p>)}
@@ -111,8 +115,9 @@ export function NativeSettings(){
         <input className="input" aria-label="Additional messaging or bank app package" placeholder="com.example.messages" value={pkg} onChange={e=>choose(e.target.value)}/>
         <button disabled={!pkg.trim()} className="btn">Allow this package</button>
       </form>
-      <p>Background restrictions · {state.restricted==null?"Unavailable":state.restricted?"Restricted":"No Android restriction reported"}. On Vivo, check background activity for both apps and enable payment notification previews. Reconnect to review active alerts. For dismissed alerts share redacted text or import a statement.</p>
-      <p>Listener {state.connected?'connected':'disconnected'} · Personal SMS build {state.personal?'yes':'no'} · Receive {state.permission?'allowed':'off'} · Read {state.read?'allowed':'off'} · {state.pending} queued · {waiting??"…"} awaiting review</p>
+      </details>
+      <details><summary>Missing payments?</summary><p>Background restrictions · {state.restricted==null?"Unavailable":state.restricted?"Restricted":"No Android restriction reported"}. On Vivo, check background activity for both apps and enable payment notification previews. Reconnect to review active alerts. For dismissed alerts share redacted text or import a statement. Android may hide or redact messages.</p></details>
+      <details><summary>Listener status</summary><p>Listener {state.connected?'connected':'disconnected'} · Personal SMS build {state.personal?'yes':'no'} · Receive {state.permission?'allowed':'off'} · Read {state.read?'allowed':'off'} · {state.pending} queued · {waiting??"…"} awaiting review</p></details>
       {state.access&&!state.connected&&<p>Access is granted but Android has not connected the listener. Toggle notification access off and on, then refresh.</p>}
       <details><summary>Redacted diagnostics</summary>
         {['Notification','SMS','Parsed at','Synced','Parsed','Duplicates','Rejected','Source','error','Rejected source','Rejected at','Reason'].map((k,i)=>{
@@ -198,9 +203,9 @@ export function PhoneSetup(){
   return <Sheet title="Set up your phone" onClose={close}>
     <div className="phone-setup">
       <p>Choose what to allow. You can keep typing and recording payments manually.</p>
-      <section><strong>Voice diary</strong>
-        <p>No recording starts here. Android speech may use a network when you dictate.</p>
-        <button className="btn" disabled={busy||mic==='granted'} onClick={()=>ask(()=>microphone.requestPermissions({permissions:['mic']}))}>{mic==='granted'?'✓ Microphone allowed':'Allow microphone'}</button>
+      <section><strong>Voice diary and transactions</strong>
+        <p>No recording starts here. Offline diary speech is preferred. Optional system speech can use a network.</p>
+        <button className="btn" disabled={busy||mic==="granted"||mic==="denied"} onClick={()=>ask(()=>microphone.requestPermissions({permissions:['mic']}))}>{mic==='granted'?'✓ Microphone allowed':'Allow microphone'}</button>
         {mic==='denied'&&<p>Microphone off. Open App info → Permissions to allow it.</p>}
       </section>
       {status?.personal&&<section><strong>Incoming bank texts</strong>
@@ -209,11 +214,28 @@ export function PhoneSetup(){
       </section>}
       {status&&<section><strong>Payment notifications</strong>
         <p>Android grants access to all notifications. Tap Rupee Raiser and allow access. Only enabled sources are parsed locally.</p>
-        <p>{status.packages.length?'Keep your selected sources.':'Choose individual sources in Smart Inbox after enabling access.'} Manage other banking apps in Smart Inbox.</p>
+        <p>{status.packages.length?'Keep your selected sources.':'Choose individual sources in Detection settings after enabling access.'} Manage other banking apps in Detection settings.</p>
         <button className="btn" disabled={busy} onClick={()=>ask(()=>native.access({defaults:false}))}>{status.access?'✓ Access on · Manage':'Open notification access'}</button>
       </section>}
       <small role="status">{message}</small>
       <button className="btn btn-primary" onClick={close}>Continue</button>
     </div>
   </Sheet>
+}
+
+export function WidgetFont(){
+ const [enabled,set]=useState<boolean>()
+ const [busy,wait]=useState(false)
+ const toast=useToast()
+ useEffect(()=>{if(android)void native.status().then(s=>set(!!s.midorima)).catch(()=>set(false))},[])
+ if(!android||enabled===undefined)return null
+ async function change(){
+  wait(true)
+  try{set((await native.widgetFont({reset:!!enabled})).midorima)}
+  catch(e){toast.show(e instanceof Error?e.message:'Could not change widget font')}
+  finally{wait(false)}
+ }
+ return <div className="card"><strong>Rapi widget font · {enabled?'Midorima':'System'}</strong>
+ <p><button className="btn" disabled={busy} onClick={change}>{enabled?'Restore system font':'Choose Midorima TTF'}</button></p>
+ {!enabled&&<small>Select Midorima-PersonalUse-Regular.ttf for personal use. It stays on this phone.</small>}</div>
 }

@@ -31,3 +31,4 @@ export async function pdfRows(file:File){
     return rows
   }finally{await task.destroy()}
 }
+export const openPdf=(data:Uint8Array)=>getDocument({data,useWorkerFetch:false,useWasm:false})

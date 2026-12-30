@@ -22,12 +22,9 @@ export function PipCard(){
       <img src={state.done?'/rapi_8.webp':'/rapi.webp'} alt="Rapi"/>
       <img src="/rapi_5.webp" alt=""/><img src="/rapi_7.webp" alt=""/>
     </div>
-    <div><strong className="pip-count" key={state.current}>🔥 {state.current} day{state.current===1?'':'s'} {state.done?'✓':''}</strong>
+    <div><strong className="pip-count" key={state.current}><img className="ember" src="/ember.svg" alt=""/> {state.current} day{state.current===1?'':'s'} </strong>
       <p>Best {Math.max(state.longest,best||0)} · {state.total} active {state.total===1?"day":"days"}</p></div>
     <details><summary>Streak history &amp; personality</summary>
-      <label>Widget language<select className="input" value={settings.pipLanguage||'auto'} onChange={e=>update({pipLanguage:e.target.value})}>
-        <option value="auto">Device language</option><option value="en">English</option><option value="ta">தமிழ்</option>
-      </select></label>
       <label>Rapi’s voice <select className="input" value={settings.personality||'Friendly'} onChange={e=>update({personality:e.target.value})}>{['Friendly','Playful','Motivational','Minimal'].map(x=><option key={x}>{x}</option>)}</select></label>
       <p>{state.dates.slice().reverse().join(' · ')||'Complete a habit or write a diary entry to begin.'}</p>
     </details>

@@ -108,7 +108,6 @@ export function HabitsPage({expense,diary}:{expense:()=>void;diary:()=>void}) {
       <h2>Habit Garden</h2><PipCard/><div className="row"><button className="btn" onClick={expense}>+ Expense</button><button className="btn" onClick={diary}>Write in diary</button></div>
       <DateNav date={todayStr} select={select}/>
       {!plan.some(h=>h.planMonth===month)&&fresh!==month&&<section className="plant-plan">
-        <SymbolIcon name="Sprout" size={38}/><h3>A new month, a new garden.</h3>
         {!!previous.length&&<><p>Continue your {monthLabel(shiftMonth(month,-1))} habits? Edit them here without changing last month.</p>
           <button className="btn btn-primary" disabled={copying} onClick={()=>copyHabits(previous)}>Yes, copy previous plan</button></>}
         <button className="btn" onClick={()=>{startFresh(month);editor()}}>Start fresh</button>
@@ -127,7 +126,7 @@ export function HabitsPage({expense,diary}:{expense:()=>void;diary:()=>void}) {
         const done=history.filter(l=>l.date===d.iso&&l.completed&&scheduledIds.includes(l.habitId)).length
         return <button aria-current={d.iso===todayISO()?'date':undefined} key={d.iso} data-progress={!scheduledIds.length?'off':done===scheduledIds.length?'complete':done?'partial':d.iso<todayISO()?'missed':'due'} aria-pressed={d.iso===todayStr} onClick={()=>select(d.iso)}>{d.day}<br/>{scheduledIds.length?done+'/'+scheduledIds.length:'–'}</button>
       })}</div></Landscape></details>
-      <details open><summary>Reward streak and gifts</summary><StreakCard /></details>
+      <details open><summary>Streak history</summary><StreakCard /></details>
 
       {/* Daily Habit Completion Progress Banner */}
       <div className="card" style={{ marginBottom: 16 }}>

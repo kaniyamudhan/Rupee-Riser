@@ -12,6 +12,7 @@ try{
  await p.getByText(/Get Started/).click()
  assert.equal(await p.locator('.world-brand').evaluate(async img=>{await img.decode();return img.naturalWidth}),512)
  await p.getByRole('button',{name:'Personal Home',exact:true}).click()
+await p.getByText('Personalization',{exact:true}).click()
  await p.locator('.quest-options summary').click()
  await p.locator('.quest-options').evaluate(el=>el.scrollIntoView({block:'center'}))
  await p.waitForTimeout(550)

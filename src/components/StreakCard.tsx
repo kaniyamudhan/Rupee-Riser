@@ -1,11 +1,9 @@
 import {SymbolIcon} from '../components/Symbol'
 import { useState } from 'react'
 import {
-  useRewardClaims,
   useStreakState,
 } from '../data/useLive'
 import { shiftDay, todayISO } from '../lib/date'
-import { DailyGiftModal } from './DailyGiftModal'
 import { MilestoneModal } from './MilestoneModal'
 
 interface Props {
@@ -14,13 +12,10 @@ interface Props {
 
 export function StreakCard({ onAddTransaction }: Props) {
   const streak = useStreakState()
-  const claims = useRewardClaims()
   const todayStr = todayISO()
 
-  const [giftOpen, setGiftOpen] = useState(false)
   const [milestoneOpen, setMilestoneOpen] = useState(false)
 
-  const isClaimedToday = claims.some((c) => c.date === todayStr && c.type === 'daily_gift')
   const hasActivityOn=(date:string)=>!!streak?.activityDates?.includes(date)
   const currentStreak =
     streak && hasActivityOn(streak.lastActivityDate) ? streak.currentStreak : 0
@@ -92,7 +87,7 @@ export function StreakCard({ onAddTransaction }: Props) {
               return (
                 <div
                   key={day.label}
-                  onClick={day.isToday ? () => setGiftOpen(true) : () => setMilestoneOpen(true)}
+                  onClick={() => setMilestoneOpen(true)}
                   style={{
                     display: 'flex',
                     flexDirection: 'column',
@@ -187,26 +182,11 @@ export function StreakCard({ onAddTransaction }: Props) {
                 </button>
               )}
 
-              <button
-                type="button"
-                className={`btn btn-sm ${isClaimedToday ? 'btn-secondary' : 'btn-primary'}`}
-                style={{ padding: '5px 12px', fontSize: 12, fontWeight: 750 }}
-                onClick={() => setGiftOpen(true)}
-              >
-                {isClaimedToday ? ' Claimed' : ' Open Gift'}
-              </button>
             </div>
           </div>
         </div>
       </div>
 
-      {giftOpen && (
-        <DailyGiftModal
-          dateStr={todayStr}
-          alreadyClaimed={isClaimedToday}
-          onClose={() => setGiftOpen(false)}
-        />
-      )}
 
       {milestoneOpen && (
         <MilestoneModal

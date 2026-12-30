@@ -1,9 +1,12 @@
+import {ReminderPreferences} from '../components/Reminders'
+import Inbox from './Inbox'
+import type {AppPage} from '../App'
 import {FilePicker} from '../components/FilePicker'
 import {Wallpaper} from '../components/Landscape'
 import {SymbolIcon} from '../components/Symbol'
 import {DashboardOptions} from '../components/DashboardOptions'
 import {unseal} from '../lib/envelope'
-import {android,NativeSettings,native} from '../components/Native'
+import {android,native,WidgetFont} from '../components/Native'
 import {confirmAction} from '../lib/dialog'
 import { useState } from 'react'
 import { Sheet } from '../components/Sheet'
@@ -25,7 +28,6 @@ import { buildDefaultCategories } from '../data/defaults'
 import { db } from '../db'
 import { useToast } from '../components/toast'
 import { PinSetupModal } from '../components/PinSetupModal'
-import { IconShare, IconCopy } from '../components/VectorIcons'
 import type { Category, CategoryKind } from '../types'
 
 const CURRENCIES = [
@@ -44,7 +46,7 @@ const CURRENCIES = [
   'ZAR'
 ]
 
-export function Settings({ onPinConfigured }: { onPinConfigured?: () => void }) {
+export function Settings({ go,onPinConfigured }: {go:(p:AppPage)=>void; onPinConfigured?: () => void }) {
   const { settings, update } = useAppSettings()
   const categories = useCategories()
   const toast = useToast()
@@ -168,50 +170,12 @@ export function Settings({ onPinConfigured }: { onPinConfigured?: () => void }) 
     setFeedbackText('')
   }
 
-  async function handleShareApp() {
-    const appUrl = window.location.origin
-    const shareMessage = `Hey! I'm using Rupee Raiser to track my expenses, build better habits, and maintain daily streaks. Try it here: ${appUrl}`
-    const shareData = {
-      title: 'Rupee Raiser — Smart Finance & Daily Growth',
-      text: shareMessage,
-      url: appUrl
-    }
-    try {
-      if (navigator.share && navigator.canShare && navigator.canShare(shareData)) {
-        await navigator.share(shareData)
-        toast.show(' Thanks for sharing Rupee Raiser!')
-      } else {
-        await navigator.clipboard.writeText(shareMessage)
-        toast.show(' Share message and link copied to clipboard!')
-      }
-    } catch {
-      // User cancelled
-    }
-  }
-
   return (
     <div className="page" style={{ paddingBottom: 80 }}>
-      <details className="card">
-        <summary className="card-title">Privacy &amp; Security</summary>
-        <p>Your ledger, diary, habits, documents and preferences stay in local app storage. Manual entries, calendar and reports work offline. App lock restricts access but does not encrypt the entire database.</p>
-        <p>Voice is optional. Speech services may process audio online. Whisper downloads model files for local transcription. Type instead to avoid microphone use.</p>
-        <p>Android notification access can expose all alerts. Only selected apps are parsed locally. Personal builds can also receive new bank SMS and separately import seven days of messages. Only payment fields are queued.</p>
-        <p>In Smart Inbox turn off selected apps and incoming SMS. Revoke notification access and microphone or SMS in Android Settings. Manual entry still works.</p>
-        <p>Use Backup to export a password-encrypted copy. Protect plain reports separately. Verify a restore before clearing site data or Android app storage. Delete exported copies separately.</p>
-      </details>
+<details className="pref"><summary><SymbolIcon name="UserRound"/>Personalization</summary>
       <label className="card">Language · home and date formatting
         <select value={settings.locale} onChange={e=>update({locale:e.target.value})}><option value="en-IN">English</option><option value="ta-IN">தமிழ்</option></select>
       </label>
-      <section className="card">
-        <FilePicker title="Choose profile photo" hint="JPG, PNG or WebP · 500 KB" accept="image/png,image/jpeg,image/webp" onChange={e=>{
-          const file=e.target.files?.[0]
-          if(!file)return
-          if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>500000)return toast.show('Choose PNG, JPEG or WebP under 500 KB')
-          const reader=new FileReader()
-          reader.onload=()=>update({avatarUrl:String(reader.result)})
-          reader.readAsDataURL(file)
-        }}/>
-      </section>
       {/* Profile & Preferences Card */}
       <div className="card">
         <div className="card-title">Profile & Preferences</div>
@@ -280,11 +244,53 @@ export function Settings({ onPinConfigured }: { onPinConfigured?: () => void }) 
         </div>
       </div>
 
-      <DashboardOptions/>
+      <WidgetFont/><DashboardOptions/>
+<Wallpaper/></details>
+<details className="pref"><summary><SymbolIcon name="Wallet"/>Financial preferences</summary>
+<div className="filters"><button className="btn" onClick={()=>go('assets')}>Accounts</button><button className="btn" onClick={()=>go('transactions')}>Transactions</button><button className="btn" onClick={()=>go('budgets')}>Budgets</button></div>      {/* Categories Management */}
+      <div className="card">
+        <div className="row between" style={{ marginBottom: 12 }}>
+          <div className="card-title" style={{ margin: 0 }}>
+            Expense & Income Categories
+          </div>
+          <button type="button" className="link-btn" onClick={() => setCatSheet('new')}>
+            + Add
+          </button>
+        </div>
+
+        {(['expense', 'income'] as CategoryKind[]).map((kind) => (
+          <div key={kind} style={{ marginTop: 8 }}>
+            <div className="dim" style={{ fontSize: 12, textTransform: 'uppercase', fontWeight: 700, margin: '6px 0' }}>
+              {kind} Categories
+            </div>
+            <div className="filter-bar" style={{ flexWrap: 'wrap', overflowX: 'visible', gap: 6 }}>
+              {categories
+                .filter((c) => c.kind === kind)
+                .map((c) => (
+                  <button key={c.id} type="button" className="chip" onClick={() => setCatSheet(c)}>
+                    <span><SymbolIcon name={c.icon}/></span>
+                    <span>{c.name}</span>
+                  </button>
+                ))}
+            </div>
+          </div>
+        ))}
+
+        <button type="button" className="btn btn-outline" style={{ marginTop: 14, width: '100%' }} onClick={restoreDefaults}>
+          Restore Default Indian Categories
+        </button>
+      </div>
+</details>
+<details className="pref"><summary><SymbolIcon name="Inbox"/>Smart Transaction Detection</summary>
+<Inbox settings/></details>
+<details className="pref"><summary><SymbolIcon name="Bell"/>Notifications</summary>
+<ReminderPreferences/></details>
+<details className="pref"><summary><SymbolIcon name="ShieldCheck"/>Security and data</summary>
       <label className="card">Background lock <select value={settings.autoLockTimeMins??0} onChange={e=>update({autoLockTimeMins:Number(e.target.value)})}>{[0,1,5,15].map(n=><option key={n} value={n}>{n?n+' min':'Immediately'}</option>)}</select></label>
       {/* Security & PIN Lock Card (Phase 11) */}
       <div className="card">
         <div className="card-title">Privacy & App Lock</div>
+        {android&&<details><summary>Biometric unlock · {settings.deviceAuth?"On":"Off"}</summary>Set up or change your PIN to allow strong biometrics or the device lock on Android 11+.</details>}
         <p className="dim" style={{ fontSize: 13, margin: '0 0 12px' }}>
           Add a PIN screen to reduce casual access on this device. Your data stays in this browser and is not encrypted by the app lock.
         </p>
@@ -340,105 +346,6 @@ export function Settings({ onPinConfigured }: { onPinConfigured?: () => void }) 
           </>
         )}
       </div>
-
-      <Wallpaper/>{android&&<NativeSettings/>}
-      {/* Social & Sharing Card (Phase 16) */}
-      <div className="card">
-        <div className="card-title">Share Rupee Raiser</div>
-        <p className="dim" style={{ fontSize: 13, margin: '0 0 12px' }}>
-          Invite your friends and family to build better money habits, save more, and conquer daily goals.
-        </p>
-        <div className="row" style={{ gap: 10 }}>
-          <button
-            type="button"
-            className="btn btn-primary grow"
-            onClick={handleShareApp}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-              fontWeight: 750,
-              background: 'linear-gradient(135deg, #FFB800 0%, #FF9F43 100%)',
-              color: '#071A1E',
-              border: 'none',
-              padding: '12px 16px'
-            }}
-          >
-            <IconShare width="18" height="18" />
-            <span>Invite Friends</span>
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={async () => {
-              await navigator.clipboard.writeText(window.location.origin)
-              toast.show(' App link copied to clipboard!')
-            }}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '12px 16px',
-              fontWeight: 700
-            }}
-          >
-            <IconCopy width="18" height="18" />
-            <span>Copy Link</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Support & Feedback Card */}
-      <div className="card">
-        <div className="card-title">Help & Support</div>
-        <p className="dim" style={{ fontSize: 13, margin: '0 0 14px' }}>
-          Have ideas, bug reports, or feature requests? Contact our team directly at raptiledataworks@gmail.com.
-        </p>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          style={{ width: '100%' }}
-          onClick={() => setFeedbackOpen(true)}
-        >
-          <SymbolIcon name="Mail"/> Send Feedback to raptiledataworks@gmail.com
-        </button>
-      </div>
-
-      {/* Categories Management */}
-      <div className="card">
-        <div className="row between" style={{ marginBottom: 12 }}>
-          <div className="card-title" style={{ margin: 0 }}>
-            Expense & Income Categories
-          </div>
-          <button type="button" className="link-btn" onClick={() => setCatSheet('new')}>
-            + Add
-          </button>
-        </div>
-
-        {(['expense', 'income'] as CategoryKind[]).map((kind) => (
-          <div key={kind} style={{ marginTop: 8 }}>
-            <div className="dim" style={{ fontSize: 12, textTransform: 'uppercase', fontWeight: 700, margin: '6px 0' }}>
-              {kind} Categories
-            </div>
-            <div className="filter-bar" style={{ flexWrap: 'wrap', overflowX: 'visible', gap: 6 }}>
-              {categories
-                .filter((c) => c.kind === kind)
-                .map((c) => (
-                  <button key={c.id} type="button" className="chip" onClick={() => setCatSheet(c)}>
-                    <span><SymbolIcon name={c.icon}/></span>
-                    <span>{c.name}</span>
-                  </button>
-                ))}
-            </div>
-          </div>
-        ))}
-
-        <button type="button" className="btn btn-outline" style={{ marginTop: 14, width: '100%' }} onClick={restoreDefaults}>
-          Restore Default Indian Categories
-        </button>
-      </div>
-
       {/* Data Backup & Portability Section (Phase 10: Selective Export/Import) */}
       <div className="card">
         <div className="card-title">Data Backup & Recovery (Selective & Full)</div>
@@ -494,7 +401,8 @@ export function Settings({ onPinConfigured }: { onPinConfigured?: () => void }) 
           </button>
         </div>
       </div>
-
+</details>
+<details className="pref"><summary><SymbolIcon name="Info"/>About</summary>
       {/* About App Banner */}
       <div style={{ textAlign: 'center', padding: '16px 8px' }}>
         <img
@@ -502,13 +410,37 @@ export function Settings({ onPinConfigured }: { onPinConfigured?: () => void }) 
           alt="Rupee Raiser"
           style={{ width: 48, height: 48, borderRadius: 'var(--radius-md)', marginBottom: 8 }}
         />
-        <div style={{ fontWeight: 800, fontSize: 16 }}>Rupee Raiser 3.4</div>
+        <div style={{ fontWeight: 800, fontSize: 16 }}>Rupee Raiser 4.0.0</div>
         <div className="dim" style={{ fontSize: 12 }}>
           Your India-First Personal Finance & Habit Companion
           <br />
-          Web and Android preview · data stays local by default.
+          Local insights · Document zoom · Bill history
         </div>
       </div>
+      {/* Support & Feedback Card */}
+      <div className="card">
+        <div className="card-title">Help & Support</div>
+        <p className="dim" style={{ fontSize: 13, margin: '0 0 14px' }}>
+          Have ideas, bug reports, or feature requests? Contact our team directly at raptiledataworks@gmail.com.
+        </p>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          style={{ width: '100%' }}
+          onClick={() => setFeedbackOpen(true)}
+        >
+          <SymbolIcon name="Mail"/> Send Feedback to raptiledataworks@gmail.com
+        </button>
+      </div>
+      <details className="card">
+        <summary className="card-title">Privacy &amp; Security</summary>
+        <p>Your ledger, diary, habits, documents and preferences stay in local app storage. Manual entries, calendar and reports work offline. App lock restricts access but does not encrypt the entire database.</p>
+        <p>Voice is optional. Speech services may process audio online. Whisper downloads model files for local transcription. Type instead to avoid microphone use.</p>
+        <p>Android notification access can expose all alerts. Only selected apps are parsed locally. Personal builds can also receive new bank SMS and separately import seven days of messages. Only payment fields are queued.</p>
+        <p>In Smart Transaction Detection turn off selected apps and incoming SMS. Revoke notification access and microphone or SMS in Android Settings. Manual entry still works.</p>
+        <p>Use Backup to export a password-encrypted copy. Protect plain reports separately. Verify a restore before clearing site data or Android app storage. Delete exported copies separately.</p>
+      </details>
+</details>
 
       {catSheet && (
         <CategorySheet

@@ -1,3 +1,4 @@
+import {useAttention} from './Reminders'
 import {SymbolIcon} from '../components/Symbol'
 import { useMemo } from 'react'
 import type { AppPage } from '../App'
@@ -59,6 +60,7 @@ const DRAWER_ITEMS: DrawerItemDef[] = [
 export function NavigationDrawer({ isOpen, currentPage, onClose, onNavigate, onLockApp }: Props) {
   const { settings, update, resolvedTheme } = useAppSettings()
   const streak = useStreakState()
+  const dots=useAttention()
   const ptxs = usePointTransactions()
 
   const totalPoints = useMemo(
@@ -237,7 +239,7 @@ export function NavigationDrawer({ isOpen, currentPage, onClose, onNavigate, onL
                 </div>
 
                 <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {item.label}
+                  <span>{item.label}</span> {dots[item.id]&&<span role="img" aria-label="Needs attention" style={{color:"#ed9050"}}>●</span>}
                 </span>
 
                 {item.badge && (

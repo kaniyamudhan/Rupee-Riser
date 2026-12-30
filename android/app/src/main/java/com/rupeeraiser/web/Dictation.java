@@ -14,6 +14,7 @@ public class Dictation extends Plugin {
     @PluginMethod public void start(PluginCall call){
         token=call.getString("token");
         if(getPermissionState("mic")==PermissionState.GRANTED)listen(call);
+        else if(getPermissionState("mic")==PermissionState.DENIED)call.reject("Enable Microphone in Android Settings → Apps → Rupee Raiser → Permissions.");
         else requestPermissionForAlias("mic",call,"listen");
     }
     @PermissionCallback private void listen(PluginCall call){
@@ -24,6 +25,8 @@ public class Dictation extends Plugin {
                 release();
                 boolean local=Build.VERSION.SDK_INT>=31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(getContext())
                     && !call.getBoolean("network",false);
+                if(!local&&!call.getBoolean("network",false)){call.reject("Offline speech unavailable. Install an offline speech service or choose system speech.");return;}
+                if(!local&&!SpeechRecognizer.isRecognitionAvailable(getContext())){call.reject("Enable a speech recognition service in Android Settings.");return;}
                 engine=local?SpeechRecognizer.createOnDeviceSpeechRecognizer(getContext()):SpeechRecognizer.createSpeechRecognizer(getContext());
                 engine.setRecognitionListener(new Listener(token));
                 Intent request=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -56,6 +59,7 @@ public class Dictation extends Plugin {
     @Override protected void handleOnDestroy(){token=null;new Handler(Looper.getMainLooper()).post(this::release);}
     private final class Listener implements RecognitionListener {
         final String id;
+        int code;
         Listener(String id){this.id=id;}
         void send(Bundle data,boolean done,boolean error){
             if(!id.equals(token)||engine==null)return;
@@ -64,13 +68,14 @@ public class Dictation extends Plugin {
             result.put("token",id);
             result.put("text",words==null||words.isEmpty()?"":words.get(0));
             result.put("error",error);
+            result.put("code",code);
             result.put("done",done);
             if(done){token=null;release();}
             notifyListeners("speech",result);
         }
         public void onResults(Bundle b){send(b,true,false);}
         public void onPartialResults(Bundle b){send(b,false,false);}
-        public void onError(int e){send(null,true,true);}
+        public void onError(int e){code=e;send(null,true,true);}
         public void onReadyForSpeech(Bundle b){}
         public void onBeginningOfSpeech(){}
         public void onRmsChanged(float rms){}

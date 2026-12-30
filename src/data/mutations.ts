@@ -58,6 +58,12 @@ export async function updateTransaction(id:string,patch:Partial<Txn>,photo?:Blob
 
 export async function deleteTransaction(id: string): Promise<void> {
   await db.transaction('rw',[db.transactions,db.photos,db.recurringBills,db.events],async()=>{
+    await db.recurringBills.toCollection().modify(b=>{
+      for(const [key,p] of Object.entries(b.payments||{}))if(p.txn===id){
+        delete b.payments![key]
+        if(b.lastPaidMonth===key)delete b.lastPaidMonth
+      }
+    })
     if(id.startsWith('bill_')){
       const billId=id.slice(5,-8)
       const bill=await db.recurringBills.get(billId)
@@ -278,34 +284,6 @@ export async function toggleHabitCompletion(
 // -------------------------------------------------------------
 // MODULE E: STREAKS & REWARDS MUTATIONS
 // -------------------------------------------------------------
-export async function claimDailyGiftReward(dateStr: string, points = 25): Promise<boolean> {
-  return db.transaction('rw', db.rewardClaims, db.pointTransactions, async () => {
-    const existing = await db.rewardClaims
-      .where('date')
-      .equals(dateStr)
-      .and((r) => r.type === 'daily_gift')
-      .first()
-
-    if (existing) return false
-
-    const now = Date.now()
-    await db.rewardClaims.put({
-      id: uid('rcm'),
-      date: dateStr,
-      type: 'daily_gift',
-      points,
-      claimedAt: now
-    })
-    await db.pointTransactions.put({
-      id: uid('ptx'),
-      points,
-      reason: `Daily Gift Box Reward for ${dateStr}`,
-      type: 'credit',
-      createdAt: now
-    })
-    return true
-  })
-}
 
 export async function addPointTransaction(
   points: number,
@@ -407,17 +385,30 @@ export async function deleteRecurringBill(id: string): Promise<void> {
   await db.recurringBills.delete(id)
 }
 
-export async function markBillPaid(billId: string, monthKey: string): Promise<void> {
+export async function markBillPaid(billId: string, key:string, option?:{accountId:string;link:string}): Promise<void> {
   return db.transaction('rw',[db.settings,db.recurringBills,db.accounts,db.transactions,db.photos,db.streaks,db.pointTransactions],async()=>{
     const bill=await db.recurringBills.get(billId)
-    if(!bill||bill.lastPaidMonth===monthKey)return
-    const day=Math.min(daysInMonth(monthKey),bill.dueDay)
-    await addTransaction({
-      id:'bill_'+billId+'_'+monthKey, type:'expense',amount:bill.amount,
-      accountId:bill.accountId,categoryId:bill.categoryId,
-      date:monthKey+'-'+String(day).padStart(2,'0'),note:'Bill: '+bill.title
-    })
-    await db.recurringBills.update(billId,{lastPaidMonth:monthKey})
+    if(!bill||bill.lastPaidMonth===key||bill.payments?.[key])return
+    const accountId=option?.accountId||bill.accountId
+    const account=await db.accounts.get(accountId)
+    if(!account||account.archived)throw Error('Select an active account')
+    const month=key.slice(0,7)
+    const day=Math.min(daysInMonth(month),bill.dueDay)
+    const payments={...bill.payments}
+    const previous=bill.lastPaidMonth
+    if(previous&&!payments[previous])payments[previous]={accountId:bill.accountId,amount:bill.amount,at:0,txn:'bill_'+billId+'_'+previous}
+    let txn=option?.link??'new'
+    if(txn==='new'){
+      txn='bill_'+billId+'_'+key
+      await addTransaction({id:txn,type:'expense',amount:bill.amount,accountId,categoryId:bill.categoryId,
+        date:option?todayISO():month+'-'+String(day).padStart(2,'0'),note:'Bill: '+bill.title})
+    }else if(txn){
+      const t=await db.transactions.get(txn)
+      if(!t||t.type!=='expense'||t.accountId!==accountId||t.amount!==bill.amount||txn.startsWith('bill_')||
+        await db.recurringBills.filter(b=>Object.values(b.payments||{}).some(p=>p.txn===txn)).count())throw Error('Payment missing or already linked')
+    }
+    payments[key]={accountId,amount:bill.amount,at:Date.now(),txn}
+    await db.recurringBills.update(billId,{payments,lastPaidMonth:key.length===7?key:previous})
   })
 }
 

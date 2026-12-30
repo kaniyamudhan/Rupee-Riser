@@ -1,6 +1,6 @@
 # Rapi expressions
 
-Companion uses the numbered WebPs in android/app/src/main/res/drawable-nodpi. Personality rotates English or Tamil prompts by local day, style and time. The table gives the possible image numbers within each period.
+Companion uses the numbered WebPs in android/app/src/main/res/drawable-nodpi. Personality rotates English prompts by local day, style and time. The table gives the possible image numbers within each period.
 
 | Local hours | Before activity | Completed |
 | --- | --- | --- |
@@ -19,6 +19,8 @@ Daytime exceptions in priority order
 - A lapsed streak with previous history uses 14 heart.
 
 The event log counts distinct local save dates. Habit completion, manual transaction or confirmation, diary content changes, actual goal changes, explicit session actions and review qualify. Opening, capture and automated posting do not. Yesterday carries forward until a day is missed. Stored best counts are retained.
+
+Poses 16 and 17 add laughter and surprise. The optional Midorima picker renders only the heading as a bitmap with an accessible description. Launcher text remains the default until a local font is selected.
 
 ## Bundled artwork
 

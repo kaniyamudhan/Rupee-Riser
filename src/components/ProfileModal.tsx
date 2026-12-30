@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { useAppSettings } from '../theme'
 import { usePointTransactions, useStreakState, useTransactions, useGoals, useBadges } from '../data/useLive'
 import { useToast } from './toast'
-import { IconShare, IconCopy } from './VectorIcons'
 import type { AppPage } from '../App'
 
 interface Props {
@@ -61,26 +60,6 @@ export function ProfileModal({ onClose, onNavigate }: Props) {
     onClose()
   }
 
-  async function handleShareApp() {
-    const appUrl = window.location.origin
-    const shareMessage = `Hey! I'm using Rupee Raiser to track my expenses, build better habits, and maintain daily streaks. Try it here: ${appUrl}`
-    const shareData = {
-      title: 'Rupee Raiser — Smart Finance & Daily Growth',
-      text: shareMessage,
-      url: appUrl
-    }
-    try {
-      if (navigator.share && navigator.canShare && navigator.canShare(shareData)) {
-        await navigator.share(shareData)
-        toast.show(' Thanks for sharing Rupee Raiser!')
-      } else {
-        await navigator.clipboard.writeText(shareMessage)
-        toast.show(' Share message and link copied to clipboard!')
-      }
-    } catch {
-      // User cancelled
-    }
-  }
 
   const HUB_ITEMS: Array<{ id: AppPage; title: string; desc: string; icon: string; color: string }> = [
     { id: 'calendar', title: 'Calendar', desc: 'Day-by-day activity', icon: 'CalendarDays', color: '#397655' },
@@ -348,30 +327,6 @@ export function ProfileModal({ onClose, onNavigate }: Props) {
           </div>
         </div>
 
-        {/* Quick Social & Widget Bar */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 16 }}>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            style={{ padding: '10px 8px', fontSize: 12, fontWeight: 750, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
-            onClick={handleShareApp}
-          >
-            <IconShare width="15" height="15" />
-            <span>Invite</span>
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            style={{ padding: '10px 8px', fontSize: 12, fontWeight: 750, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
-            onClick={async () => {
-              await navigator.clipboard.writeText(window.location.origin)
-              toast.show(' App link copied to clipboard!')
-            }}
-          >
-            <IconCopy width="15" height="15" />
-            <span>Copy Link</span>
-          </button>
-        </div>
 
         {/* Feature Hub Navigation Grid */}
         <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 12, color: 'var(--text-primary)' }}>

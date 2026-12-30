@@ -16,7 +16,7 @@ interface MilestoneItem {
 
 const MILESTONES: MilestoneItem[] = [
   { day: 1, title: 'First Spark', reward: '10 RR Pts', icon: 'Flame', color: '#FF9F43' },
-  { day: 3, title: 'Gift Box Unlocked', reward: '25 RR Pts + Daily Gift Box', icon: 'Gift', color: '#397655' },
+  { day: 3, title: 'Three days strong', reward: 'First milestone', icon: 'Star', color: '#397655' },
   { day: 7, title: '7-Day Titan', reward: '50 RR Pts + Titan Badge', icon: 'Zap', color: '#22C55E' },
   { day: 14, title: 'Fortnight Champion', reward: '100 RR Pts + Chest', icon: 'Shield', color: '#37877A' },
   { day: 30, title: 'Monthly Legend', reward: '250 RR Pts + Crown', icon: 'Crown', color: '#F59E0B' },

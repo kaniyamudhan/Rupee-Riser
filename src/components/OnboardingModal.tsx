@@ -9,13 +9,11 @@ interface Props {
   onComplete: () => void
 }
 
-const AVATAR_OPTIONS = ['Bird', 'Crown', 'Gem', 'Cat', 'Rocket', 'Sun', 'BriefcaseBusiness', 'Flower2']
 
 export function OnboardingModal({ currentSettings, onComplete }: Props) {
   const {update:saveSettings}=useAppSettings()
   const toast = useToast()
   const [userName, setUserName] = useState(currentSettings.userName && currentSettings.userName !== 'Raiser' ? currentSettings.userName : '')
-  const [avatar, setAvatar] = useState(currentSettings.avatarUrl ?? 'Bird')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -31,7 +29,6 @@ export function OnboardingModal({ currentSettings, onComplete }: Props) {
     try {
       await saveSettings({
         userName: trimmedName,
-        avatarUrl: avatar,
         hasCompletedOnboarding: true
       })
       toast.show(` Welcome to Rupee Raiser, ${trimmedName}!`)
@@ -85,34 +82,6 @@ export function OnboardingModal({ currentSettings, onComplete }: Props) {
           </div>
         )}
 
-        {/* Avatar Picker */}
-        <div style={{ marginBottom: 16 }}>
-          <label className="label" style={{ textAlign: 'left', display: 'block', marginBottom: 6 }}>
-            Choose an Avatar
-          </label>
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
-            {AVATAR_OPTIONS.map((ico) => (
-              <button
-                key={ico} aria-label={ico} aria-pressed={avatar===ico}
-                type="button"
-                onClick={() => setAvatar(ico)}
-                style={{
-                  width: 42,
-                  height: 42,
-                  borderRadius: '50%',
-                  border: avatar === ico ? '2.5px solid var(--primary-purple)' : '1px solid var(--border)',
-                  background: avatar === ico ? 'var(--primary-soft)' : 'var(--bg-card-subtle)',
-                  fontSize: 20,
-                  display: 'grid',
-                  placeItems: 'center',
-                  cursor: 'pointer'
-                }}
-              >
-                <SymbolIcon name={ico}/>
-              </button>
-            ))}
-          </div>
-        </div>
 
         {/* Form Fields */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, textAlign: 'left' }}>

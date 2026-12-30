@@ -34,8 +34,11 @@ public abstract class RiserBase extends Plugin {
             }catch(Exception e){call.reject("Device authentication unavailable");}
         });
     }
+    @PluginMethod public void detection(PluginCall call){prefs().edit().putBoolean("detection",call.getBoolean("enabled",false)).apply();status(call);}
     @PluginMethod public void status(PluginCall call){
         JSObject state=new JSObject();
+        state.put("midorima",WidgetHeading.file(getContext()).isFile());
+        state.put("detection",prefs().getBoolean("detection",true));
         ComponentName component=new ComponentName(getContext(),BankListener.class);
         boolean enabled=Build.VERSION.SDK_INT>=27?getContext().getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(component):
             java.util.Arrays.asList(String.valueOf(Settings.Secure.getString(getContext().getContentResolver(),"enabled_notification_listeners")).split(":")).contains(component.flattenToString());
@@ -59,6 +62,32 @@ public abstract class RiserBase extends Plugin {
         for(String key:prefs().getAll().keySet())if(key.startsWith("source.")&&prefs().getBoolean(key,false))packages.put(key.substring(7));
         state.put("packages",packages);
         call.resolve(state);
+    }
+    @PluginMethod public void widgetFont(PluginCall call){
+        if(call.getBoolean("reset",false)){
+            java.io.File file=WidgetHeading.file(getContext());
+            if(file.exists()&&!file.delete()){call.reject("Could not reset font");return;}
+            Widgets.refresh(getContext());
+            status(call);
+            return;
+        }
+        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);
+        try{startActivityForResult(call,intent,"pickedWidgetFont");}
+        catch(ActivityNotFoundException error){call.reject("No file picker available");}
+    }
+    @ActivityCallback private void pickedWidgetFont(PluginCall call,androidx.activity.result.ActivityResult result){
+        if(call==null)return;
+        Intent data=result.getData();
+        if(result.getResultCode()!=android.app.Activity.RESULT_OK||data==null){status(call);return;}
+        android.net.Uri uri=data.getData();
+        if(uri==null||!"content".equals(uri.getScheme())){call.reject("Choose a local font file");return;}
+        getBridge().execute(()->{
+            try{
+                WidgetHeading.install(getContext(),uri);
+                Widgets.refresh(getContext());
+                status(call);
+            }catch(Exception error){call.reject("Select Midorima-PersonalUse-Regular.ttf");}
+        });
     }
     @PluginMethod public void widget(PluginCall call){
         boolean enabled=call.getBoolean("enabled",true);
@@ -118,7 +147,11 @@ public abstract class RiserBase extends Plugin {
         status(call);
     }
     @PluginMethod public void snapshot(PluginCall call){
-        try{LocalStore.put(getContext(),"snapshot",call.getData().toString());Widgets.refresh(getContext());call.resolve();}
+        try{JSObject data=call.getData();
+            JSObject widget=new JSObject();
+            for(String name:new String[]{"Finance","Goals","Habits"})widget.put(name,data.remove(name));
+            LocalStore.put(getContext(),"widgetValues",widget.toString());
+            LocalStore.put(getContext(),"snapshot",data.toString());Widgets.refresh(getContext());call.resolve();}
         catch(Exception e){call.reject("Widget refresh failed");}
     }
     @PluginMethod public void sharedPayment(PluginCall call){
@@ -146,7 +179,10 @@ public abstract class RiserBase extends Plugin {
         else call.reject("Retry required");
     }
     @PluginMethod public void reset(PluginCall call){
+        WidgetHeading.file(getContext()).delete();
         if(!prefs().edit().clear().commit()){call.reject("Native reset failed");return;}
+        getContext().getSystemService(NotificationManager.class).cancelAll();
+        getContext().getSystemService(android.app.job.JobScheduler.class).cancel(707);
         BankListener.stats(getContext()).edit().clear().apply();Widgets.refresh(getContext());call.resolve();
     }
 }

@@ -24,7 +24,7 @@ public class Widgets extends AppWidgetProvider {
     @Override public void onUpdate(Context c,AppWidgetManager manager,int[] ids){
         if(ids.length==0)return;
         JSONObject data=new JSONObject();
-        try{data=new JSONObject(LocalStore.get(c,"snapshot"));}catch(Exception ignored){}
+        try{data=new JSONObject(LocalStore.get(c,LocalStore.prefs(c).contains("widgetValues")?"widgetValues":"snapshot"));}catch(Exception ignored){}
         String title=getClass().getSimpleName();
         String page=this instanceof Finance?"transactions":this instanceof Goals?"goals":"habits";
         RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.riser_widget);

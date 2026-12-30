@@ -1,4 +1,6 @@
-import {PreviewZoom} from '../components/PreviewZoom'
+import {Capacitor,registerPlugin} from '@capacitor/core'
+const files=registerPlugin<{exportDocument(data:{content:string;type:string;name:string}):Promise<void>}>('BackupFile')
+import {PreviewZoom,PdfPreview} from '../components/PreviewZoom'
 import {FilePicker} from '../components/FilePicker'
 import {SymbolIcon} from '../components/Symbol'
 import {db} from '../db'
@@ -36,7 +38,21 @@ export function VaultPage() {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
   }
 
-  function downloadDoc(doc: VaultDoc) {
+  async function downloadDoc(doc: VaultDoc) {
+    if(Capacitor.getPlatform()==='android'){
+      try{
+        if(!await confirmAction('Export an unencrypted copy using the system file picker?'))return
+        const content=await new Promise<string>((resolve,reject)=>{
+          const reader=new FileReader()
+          reader.onload=()=>resolve(String(reader.result).split(',')[1])
+          reader.onerror=reject
+          reader.readAsDataURL(doc.fileBlob)
+        })
+        await files.exportDocument({content,type:doc.fileType,name:doc.fileName})
+        toast.show('Document saved')
+      }catch{toast.show('Document not exported')}
+      return
+    }
     const url = URL.createObjectURL(doc.fileBlob)
     const a = document.createElement('a')
     a.href = url
@@ -44,46 +60,16 @@ export function VaultPage() {
     document.body.appendChild(a)
     a.click()
     document.body.removeChild(a)
-    URL.revokeObjectURL(url)
+    setTimeout(()=>URL.revokeObjectURL(url),2000)
     toast.show(`Downloaded: ${doc.title}`)
   }
 
   return (
     <div className="page" style={{ paddingBottom: 80 }}>
       <input className="input" placeholder="Search documents" value={query} onChange={e=>search(e.target.value)}/>
-      <p>Local storage · {formatBytes(docs.reduce((n,d)=>n+d.fileSize,0))}</p>
-      <div
-        style={{
-          background: '#295d54',
-          color: '#FFFFFF',
-          borderRadius: 'var(--radius-xl)',
-          padding: '24px 22px',
-          marginBottom: 18,
-          boxShadow: '0 12px 32px rgba(30, 27, 75, 0.35)'
-        }}
-      >
-        <div className="row between">
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 700, opacity: 0.85, textTransform: 'uppercase' }}>
-              Secure Document Vault
-            </div>
-            <div style={{ fontSize: 28, fontWeight: 800, margin: '6px 0 4px' }}>
-              <SymbolIcon name="ShieldCheck"/> {docs.length} Stored Documents
-            </div>
-            <div className="dim" style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)' }}>
-              Encrypted locally in your browser storage. Never uploaded to external clouds.
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="section-head">
-        <div>
-          <h2>Your Documents</h2>
-          <div className="dim" style={{ fontSize: 12, marginTop: 2 }}>
-            Add and organize files stored on this device.
-          </div>
-        </div>
+      <div className="section-head" style={{flexWrap:'wrap'}}>
+        <div><h2>{docs.length} documents</h2>
+        <small>On this device · {formatBytes(docs.reduce((n,d)=>n+d.fileSize,0))}</small></div>
         <button
           type="button"
           className="btn btn-sm btn-primary"
@@ -127,7 +113,7 @@ export function VaultPage() {
             return (
               <div
                 key={doc.id}
-                className="card"
+                className="card vault-row"
                 style={{ padding: '14px 16px', margin: 0, display: 'flex', alignItems: 'center', gap: 14 }}
               >
                 <div
@@ -151,7 +137,7 @@ export function VaultPage() {
                     {doc.title}
                   </div>
                   <div className="dim" style={{ fontSize: 12, marginTop: 2 }}>
-                    {doc.fileName} · {formatBytes(doc.fileSize)}
+                    <span className="filename"><bdi>{doc.fileName.replace(/(\.[^.]{1,10})$/u,'')}</bdi><span>{doc.fileName.match(/\.[^.]{1,10}$/u)?.[0]}</span></span>{formatBytes(doc.fileSize)}
                     {doc.expiryDate && ` · Expiry: ${doc.expiryDate}`}
                   </div>
                 </div>
@@ -349,55 +335,23 @@ function PreviewDocModal({
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet" style={{ maxHeight: '92vh' }} onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-label="Document preview" className="sheet" style={{overflowWrap:"anywhere", minWidth:0, maxHeight: '92vh' }} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
         <input aria-label="Document title" className="input" value={name} onChange={e=>rename(e.target.value)}/>
         <button className="btn" disabled={!name.trim()||name===doc.title} onClick={async()=>{await db.vaultDocs.update(doc.id,{title:name.trim()});onClose()}}>Rename</button>
         <div className="row between" style={{ marginBottom: 14 }}>
           <div>
             <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>{doc.title}</h3>
-            <div className="dim" style={{ fontSize: 12 }}>{doc.fileName}</div>
+            <details><summary>File details</summary><bdi style={{overflowWrap:"anywhere"}}>{doc.fileName}</bdi></details>
           </div>
           <button className="link-btn" onClick={onClose} style={{ fontSize: 18 }}>
             <SymbolIcon name="X"/>
           </button>
         </div>
 
-        <PreviewZoom><div
-          style={{
-            minHeight: 240,
-            maxHeight: '60vh',
-            overflowY: 'auto',
-            background: 'var(--bg-card-subtle)',
-            borderRadius: 'var(--radius-md)',
-            display: 'grid',
-            placeItems: 'center',
-            padding: 12,
-            marginBottom: 16
-          }}
-        >
-          {text?<p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{text}</p>:isImage ? (
-            <img
-              src={objectUrl}
-              alt={doc.title}
-              style={{ maxWidth: '100%', maxHeight: '55vh', objectFit: 'contain', borderRadius: 'var(--radius-sm)' }}
-            />
-          ) : isPdf ? (
-            <iframe sandbox=""
-              src={objectUrl}
-              title={doc.title}
-              style={{ width: '100%', height: '55vh', border: 'none', borderRadius: 'var(--radius-sm)' }}
-            />
-          ) : (
-            <div style={{ textAlign: 'center', padding: 24 }}>
-              <div style={{ fontSize: 44 }}><SymbolIcon name="Folder"/></div>
-              <div style={{ fontWeight: 700, marginTop: 8 }}>{doc.fileName}</div>
-              <div className="dim" style={{ fontSize: 13 }}>Preview not supported for this file type.</div>
-            </div>
-          )}
-        </div></PreviewZoom>
-
-        <div className="row between">
+        {isPdf?<PdfPreview file={doc.fileBlob}/>:isImage?<PreviewZoom><img draggable={false} src={objectUrl} alt={doc.title} onError={()=>read("Image unavailable")}/></PreviewZoom>:<p style={{whiteSpace:"pre-wrap"}}>{text||'Preview unavailable'}</p>}
+        {isImage&&text}
+        <div className="row between" style={{flexWrap:"wrap"}}>
           <button className="btn btn-outline" onClick={onClose}>
             Close
           </button>
