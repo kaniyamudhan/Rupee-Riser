@@ -8,7 +8,8 @@ import {DashboardOptions} from '../components/DashboardOptions'
 import {unseal} from '../lib/envelope'
 import {android,native,WidgetFont} from '../components/Native'
 import {confirmAction} from '../lib/dialog'
-import { useState } from 'react'
+import {selectAndroidBackup,getSelection,setSelection,subscribeBackup} from '../lib/fileTransfer'
+import { useState,useSyncExternalStore } from 'react'
 import { Sheet } from '../components/Sheet'
 import { useAppSettings } from '../theme'
 import { useCategories } from '../data/useLive'
@@ -82,31 +83,64 @@ export function Settings({ go,onPinConfigured }: {go:(p:AppPage)=>void; onPinCon
   const [isRestoring, setIsRestoring] = useState(false)
 
 
+  const selected=useSyncExternalStore(subscribeBackup,getSelection)
+  const [busy,work]=useState(false)
+  const [issue,showIssue]=useState('')
+  const [unlock,key]=useState('')
+  const [status,report]=useState('')
+  const [encrypted,protect]=useState(false)
+  function closeRestore(){
+    if(busy||isRestoring)return
+    setSelection(null);setPendingBackupText(null);setBackupPreview(null)
+    showIssue('');key('');protect(false)
+  }
+  function closeExport(){
+    if(!busy){pass('');showIssue('');setExportModalOpen(false)}
+  }
+  async function selectBackup(read:()=>Promise<string>){
+    showIssue('');report('');key('');work(true)
+    try{
+      const raw=(await read()).trim()
+      if(!raw.startsWith('{'))throw Error('Choose a JSON backup. CSV and PDF reports cannot be restored.')
+      const data=JSON.parse(raw)
+      if(!data.envelope)inspectBackupJSON(raw)
+      protect(!!data.envelope)
+      setSelection(raw)
+    }catch(e){
+      const message=e instanceof SyntaxError?'Incomplete or invalid JSON backup.':e instanceof Error?e.message:'Could not read backup.'
+      report(message);toast.show(message)
+    }finally{work(false)}
+  }
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    if (!file) return
-
-    try {
-      const text = await unseal(await file.text(),password)
-      pass('')
-      const preview = inspectBackupJSON(text)
-      setPendingBackupText(text)
-      setBackupPreview(preview)
-
-      // Initialize restore checkboxes based on what modules exist in the backup
-      const initRestore: Record<string, boolean> = {}
-      for (const m of ALL_BACKUP_MODULES) {
-        initRestore[m] = preview.availableModules.includes(m)
-      }
-      setRestoreSelected(initRestore as Record<BackupModuleId, boolean>)
-    } catch (err) {
-      toast.show(err instanceof Error ? err.message : 'Invalid backup file')
-    }
+    const file=e.target.files?.[0]
+    e.target.value=''
+    if(file)await selectBackup(()=>file.text())
+  }
+  async function previewFile(){
+    if(!selected||busy)return
+    work(true);showIssue('')
+    try{
+      const text=await unseal(selected,unlock)
+      const preview=inspectBackupJSON(text)
+      key('');setSelection(null);setPendingBackupText(text);setBackupPreview(preview)
+      setRestoreMode('merge')
+      setRestoreSelected(Object.fromEntries(ALL_BACKUP_MODULES.map(m=>[m,preview.availableModules.includes(m)])) as Record<BackupModuleId,boolean>)
+    }catch(e){showIssue(e instanceof Error?e.message:'Cannot open backup.')}
+    finally{work(false)}
+  }
+  async function exportCSV(type:Parameters<typeof downloadCSV>[0]){
+    if(busy)return
+    work(true);report('')
+    try{
+      await downloadCSV(type)
+      report(android?'CSV saved.':'CSV download requested.')
+    }catch(e){report(e instanceof Error?e.message:'Unable to export CSV.')}
+    finally{work(false)}
   }
 
   async function handleConfirmRestore() {
-    if (!pendingBackupText) return
+    if (!pendingBackupText||isRestoring) return
+    showIssue('')
     const chosenModules = ALL_BACKUP_MODULES.filter((m) => restoreSelected[m])
     if (chosenModules.length === 0) {
       toast.show('Please select at least one module to restore.')
@@ -117,17 +151,20 @@ export function Settings({ go,onPinConfigured }: {go:(p:AppPage)=>void; onPinCon
     setIsRestoring(true)
     try {
       const res = await restoreSelectiveBackup(pendingBackupText, chosenModules, restoreMode)
-      toast.show(` ${res.message}`)
+      if(chosenModules.includes('settings'))await update({})
+      report(res.message)
+      toast.show(res.message)
       setPendingBackupText(null)
       setBackupPreview(null)
     } catch (err) {
-      toast.show(err instanceof Error ? err.message : 'Restore failed')
+      showIssue(err instanceof Error ? err.message : 'Restore failed')
     } finally {
       setIsRestoring(false)
     }
   }
 
   async function handleTriggerExport() {
+    if(busy)return
     const chosenModules = ALL_BACKUP_MODULES.filter((m) => exportSelected[m])
     if (chosenModules.length === 0) {
       toast.show('Please select at least one module to export.')
@@ -138,20 +175,21 @@ export function Settings({ go,onPinConfigured }: {go:(p:AppPage)=>void; onPinCon
       return
     }
 
-    try {
-      if (exportFormats.json) {
-        if(password.length<12)return toast.show('Choose a backup passphrase of at least 12 characters.')
+    work(true);showIssue('');report('')
+    try{
+      if(exportFormats.json){
+        if(password.length<12)return showIssue('Use at least 12 characters for the backup passphrase.')
         await downloadSelectiveBackup(chosenModules,password)
-        pass('')
+      }else{
+        await generateAndPrintPdfReport(chosenModules,settings.currency,settings.locale)
       }
-      if (exportFormats.pdf) {
-        await generateAndPrintPdfReport(chosenModules, settings.currency, settings.locale)
-      }
-      setExportModalOpen(false)
-      toast.show(` Exported ${chosenModules.length} selected modules successfully!`)
-    } catch (err) {
-      toast.show(err instanceof Error ? err.message : 'Export failed')
-    }
+      pass('');setExportModalOpen(false)
+      const result=exportFormats.json?(android?'Backup saved and verified.':'Encrypted backup download requested. Check Downloads.'):'Choose Save as PDF in the print dialog.'
+      report(result);toast.show(result)
+    }catch(e){
+      const message=e instanceof Error?e.message:'Export failed. Please retry.'
+      showIssue(message);toast.show(message)
+    }finally{work(false)}
   }
 
   async function restoreDefaults() {
@@ -348,38 +386,33 @@ export function Settings({ go,onPinConfigured }: {go:(p:AppPage)=>void; onPinCon
       </div>
       {/* Data Backup & Portability Section (Phase 10: Selective Export/Import) */}
       <div className="card">
-        <div className="card-title">Data Backup & Recovery (Selective & Full)</div>
-        <label>Backup passphrase · 12+ characters required for new JSON backups. Older plain backups can still be restored. PDF and CSV stay unencrypted.
-          <input type="password" className="input" autoComplete="off" value={password} onChange={e=>pass(e.target.value)}/></label>
-        <p className="dim" style={{ fontSize: 13, margin: '0 0 12px' }}>
-          Your data stays on this device. Select every module for a complete JSON backup, including legacy health records, rewards, settings, and attached photos and documents.
-        </p>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <button type="button" className="btn btn-primary" onClick={() => setExportModalOpen(true)}>
-            <SymbolIcon name="Download"/> Export Backup (Selective / Full JSON)
+        <div className="card-title">Backup &amp; restore</div>
+        <p>Use encrypted JSON to move your data. CSV and PDF reports are unencrypted.</p>
+        <div style={{ display:'flex',flexDirection:'column',gap:10 }}>
+          <button type="button" disabled={busy} className="btn btn-primary" onClick={()=>{showIssue('');pass('');setExportFormats({json:true,pdf:false});setExportModalOpen(true)}}>
+            <SymbolIcon name="Download"/> Export backup
           </button>
-
-          <FilePicker title="Restore Backup" hint="Selective or full JSON" accept=".json,application/json" onChange={onFile}/>
-
+          {android?<button className="btn" disabled={busy} onClick={()=>selectBackup(selectAndroidBackup)}>Restore backup</button>:
+          <FilePicker title="Restore backup" hint="Choose a JSON backup" accept=".json,application/json" onChange={onFile}/>}
+          <span role="status">{busy?'Working…':status}</span>
           <div className="dim" style={{ fontSize: 12, fontWeight: 700, marginTop: 6, textTransform: 'uppercase' }}>
             Export Specialized CSV Sheets
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-            <button type="button" className="btn btn-sm btn-outline" onClick={() => downloadCSV('transactions')}>
+            <button type="button" className="btn btn-sm btn-outline" disabled={busy} onClick={() => exportCSV('transactions')}>
               <SymbolIcon name="ChartColumn"/> Transactions CSV
             </button>
-            <button type="button" className="btn btn-sm btn-outline" onClick={() => downloadCSV('goals')}>
+            <button type="button" className="btn btn-sm btn-outline" disabled={busy} onClick={() => exportCSV('goals')}>
               <SymbolIcon name="Target"/> Goals CSV
             </button>
-            <button type="button" className="btn btn-sm btn-outline" onClick={() => downloadCSV('habits')}>
+            <button type="button" className="btn btn-sm btn-outline" disabled={busy} onClick={() => exportCSV('habits')}>
               <SymbolIcon name="Zap"/> Habits CSV
             </button>
-            <button type="button" className="btn btn-sm btn-outline" onClick={() => downloadCSV('wellness')}>
+            <button type="button" className="btn btn-sm btn-outline" disabled={busy} onClick={() => exportCSV('wellness')}>
               <SymbolIcon name="Leaf"/> Legacy health CSV
             </button>
-            <button type="button" className="btn btn-sm btn-outline" onClick={() => downloadCSV('diary')}>
+            <button type="button" className="btn btn-sm btn-outline" disabled={busy} onClick={() => exportCSV('diary')}>
               <SymbolIcon name="BookOpen"/> Diary CSV
             </button>
           </div>
@@ -483,14 +516,17 @@ export function Settings({ go,onPinConfigured }: {go:(p:AppPage)=>void; onPinCon
 
       {/* Selective Export Modal (Phase 10) */}
       {exportModalOpen && (
-        <Sheet title="Selective Backup Export" onClose={() => setExportModalOpen(false)}>
-        <label>Backup passphrase · 12+ characters required for new JSON backups. Older plain backups can still be restored. PDF and CSV stay unencrypted.
-          <input type="password" className="input" autoComplete="off" value={password} onChange={e=>pass(e.target.value)}/></label>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <p className="dim" style={{ margin: 0, fontSize: 13 }}>
-              Choose which modules to include. Select All creates a complete restorable backup, including attached photos and documents.
-            </p>
-
+        <Sheet title="Export backup" onClose={closeExport}>
+          <div style={{display:'grid',gap:12}}>
+            <div className="seg">
+             <button className={exportFormats.json?'active':''} disabled={busy} onClick={()=>{showIssue('');setExportFormats({json:true,pdf:false})}}>Encrypted JSON</button>
+             <button className={exportFormats.pdf?'active':''} disabled={busy} onClick={()=>{showIssue('');pass('');setExportFormats({json:false,pdf:true})}}>Print / PDF</button>
+            </div>
+            {exportFormats.json?<label>Backup passphrase
+              <input type="password" className="input" autoComplete="new-password" value={password} placeholder="At least 12 characters" onChange={e=>pass(e.target.value)}/>
+              <small>Keep this passphrase. You’ll need it to restore your data.</small>
+            </label>:<small>Unencrypted report. Choose Save as PDF in the print dialog.</small>}
+            {issue&&<p role="alert">{issue}</p>}
             <div className="row between" style={{ padding: '4px 0', borderBottom: '1px solid var(--divider)' }}>
               <span className="bold" style={{ fontSize: 13 }}>Module Selection</span>
               <div className="row" style={{ gap: 8 }}>
@@ -523,7 +559,7 @@ export function Settings({ go,onPinConfigured }: {go:(p:AppPage)=>void; onPinCon
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 8, maxHeight: '50vh', overflowY: 'auto' }}>
-              {ALL_BACKUP_MODULES.map((modId) => (
+              {ALL_BACKUP_MODULES.filter(m=>exportFormats.json||['transactions','goals','habits','streaks'].includes(m)).map((modId) => (
                 <label
                   key={modId}
                   style={{
@@ -550,65 +586,26 @@ export function Settings({ go,onPinConfigured }: {go:(p:AppPage)=>void; onPinCon
               ))}
             </div>
 
-            {/* Format Selection Checkboxes */}
-            <div
-              style={{
-                background: 'var(--bg-card-subtle)',
-                borderRadius: 'var(--radius-md)',
-                padding: '12px 14px',
-                border: '1px solid var(--border)'
-              }}
-            >
-              <div className="bold" style={{ fontSize: 13, marginBottom: 8, color: 'var(--text-primary)' }}>
-                Select Export Formats:
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 13, fontWeight: 700 }}>
-                  <input
-                    type="checkbox"
-                    checked={exportFormats.json}
-                    onChange={(e) => setExportFormats((f) => ({ ...f, json: e.target.checked }))}
-                  />
-                  <span><SymbolIcon name="Package"/> JSON Database Backup (.json)</span>
-                </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', fontSize: 13, fontWeight: 700 }}>
-                  <input
-                    type="checkbox"
-                    checked={exportFormats.pdf}
-                    onChange={(e) => setExportFormats((f) => ({ ...f, pdf: e.target.checked }))}
-                  />
-                  <span><SymbolIcon name="FileText"/> Printable PDF Statement Report (.pdf)</span>
-                </label>
-              </div>
-            </div>
-
-            <div className="row" style={{ gap: 10, marginTop: 8 }}>
-              <button
-                type="button"
-                className="btn btn-outline grow"
-                onClick={() => setExportModalOpen(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary grow"
-                onClick={handleTriggerExport}
-                disabled={!exportFormats.json && !exportFormats.pdf}
-              >
-                Export Selected Formats
-              </button>
-            </div>
+            <button className="btn btn-primary" disabled={busy} onClick={handleTriggerExport}>
+              {busy?'Preparing…':exportFormats.json?'Save encrypted backup':'Open print dialog'}
+            </button>
           </div>
         </Sheet>
       )}
 
-      {/* Selective Restore Modal (Phase 10) */}
+      {selected&&<Sheet title="Open backup" onClose={closeRestore}>
+        {(encrypted||selected.includes('"envelope"'))?<label>Backup passphrase
+          <input className="input" type="password" value={unlock} autoComplete="off" onChange={e=>key(e.target.value)}/>
+        </label>:<p>Older unencrypted backup. Only restore files you trust.</p>}
+        {issue&&<p role="alert">{issue}</p>}
+        <button className="btn btn-primary" disabled={busy} onClick={previewFile}>{busy?'Checking…':'Preview backup'}</button>
+      </Sheet>}
       {backupPreview && (
-        <Sheet title="Selective Backup Restore" onClose={() => setBackupPreview(null)}>
+        <Sheet title="Selective Backup Restore" onClose={closeRestore}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <p className="dim" style={{ margin: 0, fontSize: 13 }}>
-              Valid Rupee Raiser backup detected. Select which modules to restore.
+              Backup · {backupPreview.exportedAt}
+              {issue&&<span role="alert"> {issue}</span>}
             </p>
 
             {/* Merge vs Replace Mode Toggle */}
@@ -629,19 +626,19 @@ export function Settings({ go,onPinConfigured }: {go:(p:AppPage)=>void; onPinCon
                   className={restoreMode === 'merge' ? 'active' : ''}
                   onClick={() => setRestoreMode('merge')}
                 >
-                  Merge (Preserve existing records)
+                  Merge
                 </button>
                 <button
                   type="button"
                   className={restoreMode === 'replace' ? 'active' : ''}
                   onClick={() => setRestoreMode('replace')}
                 >
-                  Replace (Overwrite selected tables)
+                  Replace
                 </button>
               </div>
             </div>
 
-            {/* Checkbox list of available modules */}
+            <small>{restoreMode==='merge'?'Updates matching IDs and keeps other records.':'Clears selected sections before restoring. Make a backup first.'}</small>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: '40vh', overflowY: 'auto' }}>
               {backupPreview.availableModules.map((modId) => (
                 <label
@@ -680,7 +677,7 @@ export function Settings({ go,onPinConfigured }: {go:(p:AppPage)=>void; onPinCon
               <button
                 type="button"
                 className="btn btn-outline grow"
-                onClick={() => setBackupPreview(null)}
+                onClick={closeRestore}
                 disabled={isRestoring}
               >
                 Cancel

@@ -9,14 +9,14 @@ Repository `Rupee-Riser`. The pre-edit checkpoint is `checkpoint/production-v1-1
 
 | Item | Verified result |
 |---|---|
-| Public package | com.rupeeraiser.web • 4.0.0 • code 13, previously 12 • min API 24, target 36 |
-| APK | [Signed standard APK](downloads/Rupee-Raiser-4.0.0.apk) • 21,102,084 bytes • 2026-12-30 07:38:26.424796191 IST |
-| APK SHA-256 | `b984e6cfc4a7bb17cf6084a6d7e38ad52e73701356c92e20657d6a7a1e4ad358` |
+| Public package | com.rupeeraiser.web • 4.0.0 • code 14, previously 13 • min API 24, target 36 |
+| APK | [Signed standard APK](downloads/Rupee-Raiser-4.0.0.apk) • 21,105,348 bytes • 2026-12-30 07:50:59.687652994 IST |
+| APK SHA-256 | `0a04f9c3842596ea78a7e8c3de10832a884bc2886b673dd611e1177b56ee0bbf` |
 | Signature | apksigner verified v2. Certificate SHA-256 `5f02b9f011a3a39c7af79d8d4e96e1dbd2d04cf2ce19db3dd4c018464342df74` matches the prior public release. zipalign passed. |
 | Bundle | Signed standard AAB (local artifact) • jarsigner and certificate checks passed |
 | Web | Web ZIP (local artifact) • dist/ • [APK checksums](downloads/SHA256SUMS) |
 
-The 4.0.0 download now uses code 13. A debug-signed install has a different identity. Never uninstall or clear storage to resolve a mismatch. Verify an encrypted backup and the installed certificate first. Build outputs and local logs are ignored by Git.
+The 4.0.0 download now uses code 14. A debug-signed install has a different identity. Never uninstall or clear storage to resolve a mismatch. Verify an encrypted backup and the installed certificate first. Build outputs and local logs are ignored by Git.
 
 ## Requirement status
 
@@ -40,7 +40,7 @@ Verified items refer to the scope of the checks below. Browser simulations canno
 | 14 | Partially implemented | Review, confirm and reject with editable fields, actual eligible accounts and local rejection state. Shows a sanitized payment summary because raw notification bodies are discarded. Ambiguous duplicates require review. |
 | 15 | Partially implemented | 18 available illustrations, eight palettes, artistic vector flame, English messages and no checkmark. Two new generated poses. Some requested moods reuse artwork. The Midorima picker passed a simulated import and reset. The seasonal preference switch and physical launcher acceptance are outstanding. |
 | 16 | Implemented and verified | Read-only overview, balance, net flow, goal contributions, limits, categories, trends, pending bills and detail links. 60 report switches and reset tested. |
-| 17 | Implemented and verified | Local Dexie, offline PWA reload, encrypted backup round trip, Keystore-protected native queue and snapshots. Optional downloads and speech providers need connectivity. |
+| 17 | Implemented but not device-verified | Local Dexie, offline PWA reload, encrypted backup round trip, Keystore-protected native queue and snapshots. Optional downloads and speech providers need connectivity. |
 | 18 | Implemented and verified | Merged manifests for all four variants and public APK inspected. Permission list below. |
 | 19 | Implemented but not device-verified | Optional mic, separate listener consent, source selection, detection toggle, diagnostics and posting permission. Simulated denial and setup passed. |
 | 20 | Partially implemented | Simplified dashboard, settings, vault, bill and inbox surfaces. Some secondary screens still have instructional text. A full accessibility and visual audit remains. |
@@ -91,3 +91,9 @@ Synthetic Chromium sessions, with no user financial data.
 | ![Vault](docs/v1/v1-vault.png) | ![Preview](docs/v1/v1-preview.png) | ![Insights](docs/v1/insights.png) |
 
 [Smart Inbox review](docs/v1/mail-review.png)
+
+## Build 14 export and restore
+
+Checkpoint `checkpoint/before-export-1798596814`. Backup reads now use a consistent database snapshot. Android uses the system document picker, bounded transfers and read-back verification for encrypted exports. CSV and print reports are unencrypted. Restore previews show available sections and default to Merge. A failed database write rolls back the import. No database version change was needed.
+
+Build 14 passed lint, type checking, web unit, browser, offline production, native manifest, Android JVM and signed release checks. Android lint reported 61 warnings and zero errors. `npm run test:backup` passed in Chromium and with a simulated Android bridge using synthetic data, including a 1 MiB plus one byte document, wrong passphrase retry, Unicode diary, selective budget restore and rollback after a failed import. ADB listed no devices. Physical picker, provider read-back, PIN return and print behavior remain unverified. Large backups still need memory for the complete JSON and encryption.

@@ -2,7 +2,7 @@ import {history} from '../data/activity'
 import {summarize,type Activity,type Session} from './engagement'
 import {todayISO} from './date'
 import type {AlertItem} from './alerts'
-import {Capacitor,registerPlugin} from '@capacitor/core'
+import {backupFile,onAndroid,saveFile} from './fileTransfer'
 import {seal,unseal} from './envelope'
 import { db } from '../db'
 import { formatMoney } from './money'
@@ -41,7 +41,15 @@ async function dataURLToBlob(dataUrl: string): Promise<Blob> {
   if(!/^data:[^,]*;base64,/i.test(dataUrl)||dataUrl.length>70000000)throw Error('Invalid local attachment')
   const comma=dataUrl.indexOf(',')
   const mime=dataUrl.slice(5,comma).split(';')[0]||'application/octet-stream'
-  return new Blob([Uint8Array.from(atob(dataUrl.slice(comma+1)),c=>c.charCodeAt(0))],{type:mime})
+  const bytes:Uint8Array<ArrayBuffer>[]=[]
+  for(let i=comma+1;i<dataUrl.length;i+=65536){
+    const raw=atob(dataUrl.slice(i,i+65536))
+    const chunk=new Uint8Array(raw.length)
+    for(let j=0;j<raw.length;j++)chunk[j]=raw.charCodeAt(j)
+    bytes.push(chunk)
+  }
+  if(!bytes.length)throw Error('Missing attachment content')
+  return new Blob(bytes,{type:mime})
 }
 
 export interface EncodedVaultDoc extends Omit<VaultDoc, 'fileBlob'> {
@@ -75,7 +83,7 @@ export const BACKUP_MODULE_NAMES: Record<BackupModuleId, string> = {
   inbox:'Smart Inbox and local mappings',
   transactions: 'Transactions & Receipts',
   accounts: 'Bank & Cash Accounts',
-  categories: 'Categories & Budgets',
+  categories: 'Categories',
   budgets: 'Monthly Budget Limits',
   bills: 'Recurring Bills',
   goals: 'Savings Goals & Contributions',
@@ -134,6 +142,7 @@ export interface FullBackupV2 {
   diaryNotes?: DailyDiaryNote[]
   vaultDocs?: EncodedVaultDoc[]
   recurringBills?: RecurringBill[]
+  extras?: {key:string;value:unknown}[]
   settings?: AppSettings
 }
 
@@ -165,8 +174,8 @@ export async function buildSelectiveBackup(
     diaryNotes,
     vaultDocs,
     recurringBills,
-    settingRow
-  ] = await Promise.all([
+    settingRow,events,rules,companion,extras
+  ] = await db.transaction('r',db.tables,()=>Promise.all([
     isMod('accounts') ? db.accounts.toArray() : Promise.resolve([]),
     isMod('categories') || isMod('budgets') ? db.categories.toArray() : Promise.resolve([]),
     isMod('transactions') ? db.transactions.toArray() : Promise.resolve([]),
@@ -184,8 +193,12 @@ export async function buildSelectiveBackup(
     isMod('diary') ? db.diaryNotes.toArray() : Promise.resolve([]),
     isMod('vault') ? db.vaultDocs.toArray() : Promise.resolve([]),
     isMod('bills') ? db.recurringBills.toArray() : Promise.resolve([]),
-    isMod('settings') ? db.settings.get('app') : Promise.resolve(undefined)
-  ])
+    isMod('settings') ? db.settings.get('app') : Promise.resolve(undefined),
+    isMod('inbox')?db.events.toArray():undefined,
+    isMod('inbox')?db.settings.where('key').startsWithAnyOf('mapping:','merchant:').toArray():undefined,
+    isMod('streaks')?db.settings.where('key').startsWithAnyOf('active:','journey:').toArray():undefined,
+    isMod('settings')?db.settings.where('key').anyOf('paper','matchSeconds','reminders.v1').toArray():undefined
+  ]))
 
   // Encode binary photos
   const encodedPhotos: EncodedPhoto[] = await Promise.all(
@@ -213,9 +226,6 @@ export async function buildSelectiveBackup(
     }))
   )
 
-  const events=isMod('inbox')?await db.events.toArray():undefined
-  const rules=isMod('inbox')?await db.settings.where('key').startsWithAnyOf('mapping:','merchant:').toArray():undefined
-  const companion=isMod('streaks')?await db.settings.where('key').startsWithAnyOf('active:','journey:').toArray():undefined
   const totalRecords=(companion?.length||0)+ (events?.length||0)+(rules?.length||0)+
     (isMod('accounts') ? accounts.length : 0) +
     (isMod('categories') || isMod('budgets') ? categories.length : 0) +
@@ -239,9 +249,9 @@ export async function buildSelectiveBackup(
       appName: 'Rupee Raiser',
       modules: selectedModules
     },
-    events,rules,companion,
+    events,rules,companion,extras,
     accounts: isMod('accounts') ? accounts : undefined,
-    categories: isMod('categories') || isMod('budgets') ? categories : undefined,
+    categories: isMod('budgets') ? categories : isMod('categories') ? categories.map(c=>({...c,monthlyBudget:undefined})) : undefined,
     transactions: isMod('transactions') ? transactions : undefined,
     photos: isMod('transactions') ? encodedPhotos : undefined,
     goals: isMod('goals') ? goals : undefined,
@@ -261,21 +271,18 @@ export async function buildSelectiveBackup(
   }
 }
 
-const backupFile=registerPlugin<{save(input:{sealed:string}):Promise<void>}>('BackupFile')
+
 export async function downloadSelectiveBackup(
   selectedModules: BackupModuleId[] = ALL_BACKUP_MODULES, password=""
 ): Promise<void> {
   const backup = await buildSelectiveBackup(selectedModules)
-  const jsonStr = JSON.stringify(backup, null, 2)
+  const jsonStr = JSON.stringify(backup)
+  inspectBackupJSON(jsonStr)
   const sealed=await seal(jsonStr,password)
   if(await unseal(sealed,password)!==jsonStr)throw Error('Backup verification failed')
-  if(Capacitor.getPlatform()==='android'){
-    await backupFile.save({sealed})
-    return
-  }
   const blob = new Blob([sealed], { type: 'application/json' })
   const suffix = selectedModules.length === ALL_BACKUP_MODULES.length ? 'full' : 'selective'
-  triggerDownload(blob, `rupee-raiser-${suffix}-backup-${new Date().toISOString().slice(0, 10)}.json`)
+  await saveFile(blob, `rupee-raiser-${suffix}-backup-${new Date().toISOString().slice(0, 10)}.json`)
 }
 
 export async function downloadFullBackup(password:string): Promise<void> {
@@ -292,6 +299,22 @@ export interface RestorePreview {
 
 export function inspectBackupJSON(text: string): RestorePreview {
   const data = JSON.parse(text)
+  if(!data||typeof data!=='object')throw Error('Invalid backup file')
+  for(const field of ['accounts','transactions','categories','photos','goals','goalContributions','habits','habitLogs','events','rules','companion','streaks','badges','pointTransactions','rewardClaims','healthLogs','healthScreenings','diaryNotes','vaultDocs','recurringBills','extras']){
+    const rows=data[field]
+    if(rows===undefined)continue
+    const key=['rules','companion','extras'].includes(field)?'key':'id'
+    const ids=new Set<string>()
+    if(!Array.isArray(rows))throw Error('Invalid backup table: '+field)
+    for(const row of rows){
+      if(!row||typeof row[key]!=='string'||!row[key]||ids.has(row[key]))throw Error('Invalid or duplicate record in '+field)
+      ids.add(row[key])
+      if(field==='diaryNotes'&&(typeof row.body!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(row.date)))throw Error('Invalid diary entry')
+      if((field==='photos'||field==='vaultDocs')&&typeof row.dataUrl!=='string')throw Error('Missing attachment in '+field)
+    }
+  }
+  if(data.settings!==undefined&&(!data.settings||typeof data.settings!=='object'||Array.isArray(data.settings)))throw Error('Invalid backup settings')
+  if(data.metadata?.modules!==undefined&&!Array.isArray(data.metadata.modules))throw Error('Invalid backup module list')
   if(data.version!==undefined&&![1,2].includes(data.version))throw Error('Unsupported backup version')
   if (data.app !== 'rupee-raiser' && data.app !== 'money-manager') {
     throw new Error('Invalid backup file. Missing Rupee Raiser identifier.')
@@ -318,9 +341,10 @@ export function inspectBackupJSON(text: string): RestorePreview {
   }
 
   const availableModules: BackupModuleId[] = ALL_BACKUP_MODULES.filter(
-    (m) => counts[m] > 0 || (m === 'settings' && data.settings)
+    (m) => counts[m] > 0 && (!data.metadata?.modules || data.metadata.modules.includes(m))
   )
 
+  if(!availableModules.length)throw Error('This backup contains no restorable records.')
   return {
     valid: true,
     version: data.version || 1,
@@ -335,6 +359,8 @@ export async function restoreSelectiveBackup(
   selectedModules: BackupModuleId[],
   mode: 'replace' | 'merge' = 'replace'
 ): Promise<{ success: boolean; message: string }> {
+  const preview=inspectBackupJSON(text)
+  if(!selectedModules.length||selectedModules.some(m=>!preview.availableModules.includes(m)))throw Error('Selected data is missing from this backup. No changes made.')
   const data = JSON.parse(text) as Partial<FullBackupV2>
   if(data.version!==undefined&&![1,2].includes(data.version))throw Error('Unsupported backup version')
   if (data.app !== 'rupee-raiser' && data.app !== 'money-manager') {
@@ -348,7 +374,8 @@ export async function restoreSelectiveBackup(
   const restoredPhotos: Photo[] = []
   if (isMod('transactions')) {
     for (const p of data.photos ?? []) {
-      if (p.dataUrl) {
+      if(!p.dataUrl)throw Error("Missing receipt")
+      {
         restoredPhotos.push({
           id: p.id,
           txnId: p.txnId,
@@ -363,7 +390,8 @@ export async function restoreSelectiveBackup(
   const restoredVaultDocs: VaultDoc[] = []
   if (isMod('vault')) {
     for (const doc of data.vaultDocs ?? []) {
-      if (doc.dataUrl) {
+      if(!doc.dataUrl)throw Error("Missing document")
+      {
         restoredVaultDocs.push({
           id: doc.id,
           title: doc.title,
@@ -402,6 +430,10 @@ export async function restoreSelectiveBackup(
   ]
 
   await db.transaction('rw', allTables, async () => {
+    if(isMod('categories')&&!isMod('budgets')&&data.categories){
+      const local=new Map((await db.categories.toArray()).map(c=>[c.id,c.monthlyBudget]))
+      data.categories=data.categories.map(c=>({...c,monthlyBudget:local.get(c.id)}))
+    }
     if (mode === 'replace') {
       // Clear only the selected tables
       const clearTasks: Promise<void>[] = []
@@ -443,6 +475,8 @@ export async function restoreSelectiveBackup(
     } else if (isMod('budgets') && data.categories) {
       // Budget-only restore must not replace category names, colors, or icons.
       const localCategories = await db.categories.toArray()
+      const matches=data.categories.some(c=>c.monthlyBudget&&localCategories.some(l=>l.id===c.id))
+      if(!matches)throw Error('No matching budget categories. Restore categories first or include them with budgets.')
       await db.categories.bulkPut(applyBudgetBackup(localCategories, data.categories, mode))
     }
     if (isMod('transactions') && data.transactions?.length) await db.transactions.bulkPut(data.transactions)
@@ -477,15 +511,28 @@ export async function restoreSelectiveBackup(
     if (isMod('vault') && restoredVaultDocs.length) await db.vaultDocs.bulkPut(restoredVaultDocs)
     if (isMod('bills') && data.recurringBills?.length) await db.recurringBills.bulkPut(data.recurringBills)
 
-    if(isMod('inbox')&&Array.isArray(data.events)&&Array.isArray(data.rules)){
+    if(isMod('inbox')){
       if(mode==='replace'){
-        await db.events.clear()
-        await db.settings.where('key').startsWithAnyOf('mapping:','merchant:').delete()
+        if(data.events)await db.events.clear()
+        if(data.rules)await db.settings.where('key').startsWithAnyOf('mapping:','merchant:').delete()
       }
-      await db.events.bulkPut(data.events)
-      await db.settings.bulkPut(data.rules.filter(r=>/^(mapping|merchant):/.test(r.key)&&typeof r.value==='string'))
+      if(data.events)await db.events.bulkPut(data.events)
+      if(data.rules)await db.settings.bulkPut(data.rules.filter(r=>/^(mapping|merchant):/.test(r.key)&&typeof r.value==='string'))
     }
     if (isMod('settings') && data.settings) {
+      for(const row of data.extras||[]){
+        if(row.key==='matchSeconds'&&[30,60,180,300].includes(Number(row.value)))await db.settings.put({key:row.key,value:Number(row.value)})
+        if(row.key==='paper'){
+          const wallpaper=row.value as {image:string;opacity:number;visible:boolean}
+          if(typeof wallpaper?.image!=='string'||(wallpaper.image&&!/^data:image\/(webp|jpeg|png);base64,/.test(wallpaper.image))||!Number.isFinite(wallpaper.opacity))throw Error('Invalid calendar wallpaper')
+          await db.settings.put(row)
+        }
+        if(row.key==='reminders.v1'){
+          const prefs=row.value as Record<string,unknown>
+          if(!['start','end'].every(k=>/^([01]\d|2[0-3]):[0-5]\d$/.test(String(prefs?.[k])))||!['habits','bills','planning','achievements','inbox'].every(k=>typeof prefs[k]==='boolean'))throw Error('Invalid reminder preferences')
+          await db.settings.put(row)
+        }
+      }
       await db.settings.put({ key: 'app', value: {...((await db.settings.get('app'))?.value as AppSettings),...preferences(data.settings)} })
     }
   })
@@ -500,7 +547,7 @@ export async function restoreFullBackup(
   text: string,
   mode: 'replace' | 'merge' = 'replace'
 ): Promise<{ success: boolean; message: string }> {
-  return restoreSelectiveBackup(text, ALL_BACKUP_MODULES, mode)
+  return restoreSelectiveBackup(text, inspectBackupJSON(text).availableModules, mode)
 }
 
 // -------------------------------------------------------------
@@ -509,7 +556,7 @@ export async function restoreFullBackup(
 
 function csvEscape(v: string | number | undefined): string {
   const str = (typeof v==='string'&&/^\s*[=+@-]/.test(v)?"'":'')+String(v ?? '')
-  if (/[",\n]/.test(str)) return `"${str.replace(/"/g, '""')}"`
+  if (/[",\r\n]/.test(str)) return `"${str.replace(/"/g, '""')}"`
   return str
 }
 
@@ -518,7 +565,7 @@ export function buildTransactionsCSV(
   accounts: Account[],
   categories: Category[]
 ): string {
-  const header = ['date', 'type', 'amount', 'currency', 'category', 'account', 'note', 'tags']
+  const header = ['date', 'type', 'amount', 'currency', 'category', 'account', 'note', 'tags', 'merchant', 'transfer_to', 'payment_method', 'time', 'archived']
   const catMap = new Map(categories.map((c) => [c.id, c.name]))
   const accMap = new Map(accounts.map((a) => [a.id, a.name]))
   const rows = txns.map((t) => [
@@ -529,7 +576,7 @@ export function buildTransactionsCSV(
     t.categoryId ? catMap.get(t.categoryId) ?? '' : '',
     accMap.get(t.accountId) ?? '',
     t.note ?? '',
-    (t.tags ?? []).join(';')
+    (t.tags ?? []).join(';'), t.merchant??'', accMap.get(t.toAccountId||'')??'', t.paymentMethod??'', t.time??'', t.archived?'YES':'NO'
   ])
   return [header.join(','), ...rows.map((r) => r.map(csvEscape).join(','))].join('\n')
 }
@@ -537,6 +584,7 @@ export function buildTransactionsCSV(
 export function buildHabitsCSV(habits: Habit[], habitLogs: HabitLog[]): string {
   const header = ['habit_name', 'time_of_day', 'current_streak', 'best_streak', 'date', 'completed']
   const habitMap = new Map(habits.map((h) => [h.id, h]))
+  const logged=new Set(habitLogs.map(l=>l.habitId))
   const rows = habitLogs.map((log) => {
     const h = habitMap.get(log.habitId)
     return [
@@ -548,6 +596,7 @@ export function buildHabitsCSV(habits: Habit[], habitLogs: HabitLog[]): string {
       log.completed ? 'YES' : 'NO'
     ]
   })
+  for(const h of habits)if(!logged.has(h.id))rows.push([h.name,h.timeOfDay||'',h.currentStreak,h.bestStreak,'',''])
   return [header.join(','), ...rows.map((r) => r.map(csvEscape).join(','))].join('\n')
 }
 
@@ -610,35 +659,28 @@ export async function downloadCSV(type: 'transactions' | 'habits' | 'goals' | 'w
       db.categories.toArray()
     ])
     const csv = buildTransactionsCSV(txns, accounts, categories)
-    triggerDownload(new Blob([csv], { type: 'text/csv' }), `rupee-raiser-transactions-${today}.csv`)
+    await saveCSV(csv, `rupee-raiser-transactions-${today}.csv`)
   } else if (type === 'habits') {
     const [habits, logs] = await Promise.all([db.habits.toArray(), db.habitLogs.toArray()])
     const csv = buildHabitsCSV(habits, logs)
-    triggerDownload(new Blob([csv], { type: 'text/csv' }), `rupee-raiser-habits-${today}.csv`)
+    await saveCSV(csv, `rupee-raiser-habits-${today}.csv`)
   } else if (type === 'goals') {
     const [goals, contributions] = await Promise.all([db.goals.toArray(), db.goalContributions.toArray()])
     const csv = buildGoalsCSV(goals, contributions)
-    triggerDownload(new Blob([csv], { type: 'text/csv' }), `rupee-raiser-goals-${today}.csv`)
+    await saveCSV(csv, `rupee-raiser-goals-${today}.csv`)
   } else if (type === 'wellness') {
     const logs = await db.healthLogs.toArray()
     const csv = buildWellnessCSV(logs)
-    triggerDownload(new Blob([csv], { type: 'text/csv' }), `rupee-raiser-wellness-${today}.csv`)
+    await saveCSV(csv, `rupee-raiser-wellness-${today}.csv`)
   } else if (type === 'diary') {
     const notes = await db.diaryNotes.toArray()
     const csv = buildDiaryCSV(notes)
-    triggerDownload(new Blob([csv], { type: 'text/csv' }), `rupee-raiser-diary-${today}.csv`)
+    await saveCSV(csv, `rupee-raiser-diary-${today}.csv`)
   }
 }
 
-function triggerDownload(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  document.body.removeChild(a)
-  URL.revokeObjectURL(url)
+export async function saveCSV(csv:string,name:string){
+  await saveFile(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}),name)
 }
 
 export async function generateAndPrintPdfReport(
@@ -681,6 +723,7 @@ export async function generateAndPrintPdfReport(
   const isMod = (m: BackupModuleId) => selectedModules.includes(m)
 
   const escape=(v:unknown)=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+  if(!selectedModules.some(m=>['transactions','goals','habits','streaks'].includes(m)))throw Error('Choose transactions, goals, habits or streaks for a PDF.')
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -815,6 +858,7 @@ export async function generateAndPrintPdfReport(
   </div>
 
   <div class="kpi-grid">
+    ${isMod('transactions')?`
     <div class="kpi-card">
       <div class="kpi-label">Total Income</div>
       <div class="kpi-value" style="color: #16a34a;">${formatMoney(totalIncome, currency, locale)}</div>
@@ -827,10 +871,11 @@ export async function generateAndPrintPdfReport(
       <div class="kpi-label">Net Savings</div>
       <div class="kpi-value">${formatMoney(netSavings, currency, locale)}</div>
     </div>
-    <div class="kpi-card">
+    `:''}
+    ${isMod('streaks')?`<div class="kpi-card">
       <div class="kpi-label">Current Streak</div>
       <div class="kpi-value" style="color: #d97706;"> ${escape(streak?.currentStreak ?? 0)} Days</div>
-    </div>
+    </div>`:''}
   </div>
 
   ${
@@ -937,6 +982,10 @@ export async function generateAndPrintPdfReport(
 </body>
 </html>`
 
+  if(onAndroid){
+    await backupFile.printReport({html})
+    return
+  }
   const printWindow = window.open('', '_blank')
   if (printWindow) {
     printWindow.document.write(html)
@@ -950,8 +999,6 @@ export async function generateAndPrintPdfReport(
       }
     }, 400)
   } else {
-    // Fallback if popup blocked: download report HTML
-    const blob = new Blob([html], { type: 'text/html' })
-    triggerDownload(blob, `rupee-raiser-report-${new Date().toISOString().slice(0, 10)}.html`)
+    throw Error('Allow pop-ups for this app to print or save a PDF.')
   }
 }

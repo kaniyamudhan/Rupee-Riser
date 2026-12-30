@@ -38,45 +38,126 @@ public class BackupFile extends Plugin {
             call.resolve();
         });
     }
-    @PluginMethod public void save(PluginCall call){
-        String sealed=call.getString("sealed","");
-        if(!sealed.startsWith("{\"envelope\":\"rr-aes-gcm-1\",")){
-            call.reject("Encrypted backup required");
-            return;
-        }
-        Intent pick=new Intent(Intent.ACTION_CREATE_DOCUMENT)
-            .addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
-            .putExtra(Intent.EXTRA_TITLE,"Rupee-Raiser-"+System.currentTimeMillis()+".json");
-        try{startActivityForResult(call,pick,"writeBackup");}
-        catch(RuntimeException error){call.reject("No document picker available");}
+    // Transfer bounded chunks. Never retain the full backup in a saved picker call.
+    private InputStream input;
+    private OutputStream output;
+    private Uri destination;
+    private MessageDigest digest;
+    private String token;
+    private long written;
+    private boolean verify;
+
+    private synchronized void closeTransfer(){
+        try{if(input!=null)input.close();}catch(IOException ignored){}
+        try{if(output!=null)output.close();}catch(IOException ignored){}
+        input=null;output=null;destination=null;digest=null;token=null;written=0;
     }
-    @ActivityCallback private void writeBackup(PluginCall call,ActivityResult result){
-        if(call==null)return;
+    @Override protected void handleOnDestroy(){closeTransfer();}
+
+    @PluginMethod public synchronized void choose(PluginCall call){
+        if(token!=null){call.reject("A transfer is already in progress.");return;}
+        boolean read=call.getBoolean("read",false);
+        boolean csv=call.getBoolean("csv",false);
+        Intent pick=new Intent(read?Intent.ACTION_OPEN_DOCUMENT:Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE).setType(read?"*/*":csv?"text/csv":"application/json");
+        if(!read){
+            String name=call.getString("name","");
+            if(!name.matches("[a-zA-Z0-9_-]+[.]"+(csv?"csv":"json"))){call.reject("Invalid export name");return;}
+            pick.putExtra(Intent.EXTRA_TITLE,name);
+        }
+        token=java.util.UUID.randomUUID().toString();
+        try{startActivityForResult(call,pick,"pickedTransfer");}
+        catch(RuntimeException error){closeTransfer();call.reject("No document picker available");}
+    }
+    @ActivityCallback private void pickedTransfer(PluginCall call,ActivityResult result){
+        if(call==null){closeTransfer();return;}
         Uri uri=result.getData()==null?null:result.getData().getData();
         if(result.getResultCode()!=Activity.RESULT_OK||uri==null||!"content".equals(uri.getScheme())){
-            call.reject("Backup cancelled");
-            return;
+            closeTransfer();call.reject("File selection cancelled.");return;
         }
-        getBridge().execute(()->{
-            try{
-                byte[] bytes=call.getString("sealed").getBytes(StandardCharsets.UTF_8);
-                try(OutputStream out=getContext().getContentResolver().openOutputStream(uri,"wt")){
-                    if(out==null)throw new IOException();
-                    out.write(bytes);
-                }
-                MessageDigest hash=MessageDigest.getInstance("SHA-256");
-                byte[] expected=hash.digest(bytes);
-                try(InputStream in=getContext().getContentResolver().openInputStream(uri)){
-                    byte[] buf=new byte[8192];
-                    int n,total=0;
-                    while((n=in.read(buf))!=-1){
-                        if((total+=n)>bytes.length)throw new IOException();
-                        hash.update(buf,0,n);
+        getBridge().execute(()->openTransfer(call,uri));
+    }
+    private synchronized void openTransfer(PluginCall call,Uri uri){
+        try{
+            if(call.getBoolean("read",false)){
+                input=getContext().getContentResolver().openInputStream(uri);
+                if(input==null)throw new IOException();
+            }else{
+                destination=uri;
+                verify=!call.getBoolean("csv",false);
+                digest=MessageDigest.getInstance("SHA-256");
+                output=getContext().getContentResolver().openOutputStream(uri,"wt");
+                if(output==null)throw new IOException();
+            }
+            JSObject response=new JSObject();
+            response.put("token",token);
+            call.resolve(response);
+        }catch(Exception error){closeTransfer();call.reject("Cannot open file. Try local device storage.");}
+    }
+    @PluginMethod public synchronized void chunk(PluginCall call){
+        if(token==null||!token.equals(call.getString("token"))){call.reject("Transfer ended. Select the file again.");return;}
+        if(call.getBoolean("cancel",false)){closeTransfer();call.resolve();return;}
+        try{
+            JSObject result=new JSObject();
+            if(input!=null){
+                byte[] bytes=new byte[98304];
+                int count=input.read(bytes);
+                if(count<0){result.put("done",true);closeTransfer();}
+                else result.put("data",android.util.Base64.encodeToString(bytes,0,count,android.util.Base64.NO_WRAP));
+            }else{
+                String data=call.getString("data","");
+                if(data.length()>131072)throw new IOException();
+                byte[] bytes=android.util.Base64.decode(data,android.util.Base64.NO_WRAP);
+                if(written==0&&verify&&!new String(bytes,StandardCharsets.UTF_8).startsWith("{\"envelope\":\"rr-aes-gcm-1\","))throw new IOException();
+                output.write(bytes);
+                written+=bytes.length;
+                digest.update(bytes);
+                if(call.getBoolean("done",false)){
+                    output.close();
+                    output=null;
+                    if(verify){
+                        byte[] expected=digest.digest();
+                        try(InputStream saved=getContext().getContentResolver().openInputStream(destination)){
+                            byte[] buf=new byte[65536];
+                            long total=0;
+                            int n;
+                            while((n=saved.read(buf))!=-1){
+                                if((total+=n)>written)throw new IOException();
+                                digest.update(buf,0,n);
+                            }
+                            if(total!=written||!MessageDigest.isEqual(expected,digest.digest()))throw new IOException();
+                        }
                     }
+                    closeTransfer();
                 }
-                if(!MessageDigest.isEqual(expected,hash.digest()))throw new IOException();
-                call.resolve();
-            }catch(Exception error){call.reject("Could not verify the saved backup. Keep your original data and try local storage.");}
+            }
+            call.resolve(result);
+        }catch(Exception error){closeTransfer();call.reject("File transfer or verification failed. Keep your original data and retry with local storage.");}
+    }
+
+    @PluginMethod public void printReport(PluginCall call){
+        String html=call.getString("html","");
+        if(html.isEmpty()){call.reject("Report is empty");return;}
+        getActivity().runOnUiThread(()->{
+            android.webkit.WebView page=new android.webkit.WebView(getActivity());
+            page.getSettings().setBlockNetworkLoads(true);
+            page.getSettings().setAllowFileAccess(false);
+            page.getSettings().setAllowContentAccess(false);
+            page.setWebViewClient(new android.webkit.WebViewClient(){
+                private boolean started;
+                @Override public void onPageFinished(android.webkit.WebView view,String url){
+                    if(started)return;
+                    started=true;
+                    try{
+                        String name="Rupee Raiser statement";
+                        android.print.PrintManager manager=getActivity().getSystemService(android.print.PrintManager.class);
+                        android.print.PrintJob job=manager.print(name,view.createPrintDocumentAdapter(name),null);
+                        if(job==null)throw new IllegalStateException();
+                        call.resolve();
+                    }catch(RuntimeException error){view.destroy();call.reject("Printing unavailable. Try CSV instead.");}
+                }
+            });
+            page.loadDataWithBaseURL(null,html,"text/html","UTF-8",null);
         });
     }
 }

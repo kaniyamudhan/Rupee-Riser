@@ -1,4 +1,5 @@
-import {buildTransactionsCSV,generateAndPrintPdfReport} from '../lib/backup'
+import {useToast} from '../components/toast'
+import {saveCSV,buildTransactionsCSV,generateAndPrintPdfReport} from '../lib/backup'
 import { useEffect, useMemo, useState } from 'react'
 import { TransactionRow } from '../components/TransactionRow'
 import { useAccounts, useCategories, useTransactions } from '../data/useLive'
@@ -18,6 +19,7 @@ type Scope = 'month' | 'all'
 type TypeFilter = 'all' | TxType
 
 export function TransactionsPage({ month, currency, locale, onEdit, onMonthChange }: Props) {
+  const toast=useToast()
   const txns = useTransactions()
   const categories = useCategories()
   const accounts = useAccounts()
@@ -117,10 +119,9 @@ export function TransactionsPage({ month, currency, locale, onEdit, onMonthChang
       </details>
       <details><summary>Export matching records</summary>
       <button className="btn" disabled={!filtered.length} onClick={()=>{
-        const url=URL.createObjectURL(new Blob([buildTransactionsCSV(filtered,accounts,categories)],{type:'text/csv'}))
-        const link=document.createElement('a');link.href=url;link.download='ledger.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
+        void saveCSV(buildTransactionsCSV(filtered,accounts,categories),'ledger.csv').catch(e=>toast.show(e.message||'CSV export failed'))
       }}>CSV</button>
-      <button className="btn" disabled={!filtered.length} onClick={()=>generateAndPrintPdfReport(['transactions'],currency,locale,filtered)}>Print / PDF</button></details>
+      <button className="btn" disabled={!filtered.length} onClick={()=>generateAndPrintPdfReport(['transactions'],currency,locale,filtered).catch(e=>toast.show(e.message||'Print failed'))}>Print / PDF</button></details>
       <div
         className="card"
         style={{

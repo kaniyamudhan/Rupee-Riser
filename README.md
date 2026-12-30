@@ -2,7 +2,7 @@
 <h1 align="center">Rupee Raiser</h1>
 <p align="center">A personal finance tracker, habit garden and private diary in one illustrated world.</p>
 <p align="center"><a href="https://github.com/kaniyamudhan/Rupee-Riser/raw/refs/heads/main/downloads/Rupee-Raiser-4.0.0.apk"><strong>Download Android 4.0.0</strong></a> · <a href="downloads/SHA256SUMS">SHA-256</a> · <a href="docs/BUILD.md">Build locally</a> · <a href="SECURITY.md">Privacy and security</a></p>
-[Build 13 report](PRODUCTION_V1_REPORT.md) · [What changed in 4.0](docs/4.0.md) · [Rapi artwork and state mapping](MASCOT_STATE_MACHINE.md)
+[Build 14 report](PRODUCTION_V1_REPORT.md) · [What changed in 4.0](docs/4.0.md) · [Rapi artwork and state mapping](MASCOT_STATE_MACHINE.md)
 
 
 ## Explore the app
@@ -35,7 +35,7 @@ Screenshots use synthetic data in a mobile browser. Android launcher placement a
 [Privacy policy](PRIVACY_POLICY.md) · [Security audit](SECURITY_AUDIT.md) · [Backup and migration](RELEASE_SIGNING_GUIDE.md) · [Verification](TEST_REPORT.md)
 
 
-The [signed standard APK](downloads/Rupee-Raiser-4.0.0.apk) targets Android 7.0 and newer. Package **com.rupeeraiser.web**, version **4.0.0**, version code **13**. Verify the [checksum](downloads/SHA256SUMS) before installing. Keep Android security checks enabled. The standard package excludes direct SMS permissions.
+The [signed standard APK](downloads/Rupee-Raiser-4.0.0.apk) targets Android 7.0 and newer. Package **com.rupeeraiser.web**, version **4.0.0**, version code **14**. Verify the [checksum](downloads/SHA256SUMS) before installing. Keep Android security checks enabled. The standard package excludes direct SMS permissions.
 
 **Upgrading from a debug preview?** The signed public 4.0.0 release uses the established release key. The older personal debug preview has a different signing key. Android will reject an in-place update from a differently signed preview. Do not clear storage or uninstall to resolve that message. Export a backup and verify restoration on a separate device or profile first.
 
@@ -65,3 +65,9 @@ Copyright © 2026 kaniyamudhanY. The [personal-use license](LICENSE) covers this
 ## Feedback and contributions
 
 Feedback, suggestions and proposed changes are always welcome. [Open an issue](https://github.com/kaniyamudhan/Rupee-Riser/issues/new) to share an idea or report a problem, or read the [contribution guide](CONTRIBUTING.md) before submitting a change. Please use sample data and keep personal financial information private.
+
+## Back up and restore
+
+Open **Settings → Security and data → Export backup**. Choose the data you want, enter a passphrase and tap **Save encrypted backup**. Keep the JSON file and passphrase separately. CSV and PDF reports are unencrypted and cannot restore your app.
+
+Before changing devices, use **Restore backup** to open the JSON file, enter its passphrase and select **Preview backup**. Check the record counts. You can close the preview without changing any data. To import, choose the sections and confirm **Merge** to keep unrelated records. **Replace** clears the selected sections first, so make a fresh backup before using it.

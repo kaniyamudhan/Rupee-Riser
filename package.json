@@ -14,7 +14,8 @@
     "android:debug": "npm run android:sync && cd android && ./gradlew :app:assembleStandardDebug",
     "android:install": "npm run android:debug && adb install -r android/app/build/outputs/apk/standard/debug/app-standard-debug.apk",
     "test:production": "node tests/branding.mjs && node tests/offline.mjs",
-    "lint": "eslint src"
+    "lint": "eslint src",
+    "test:backup": "node tests/exportRestore.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.7.1",

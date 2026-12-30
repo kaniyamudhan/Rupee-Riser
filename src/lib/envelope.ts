@@ -4,7 +4,15 @@ function encode(bytes:Uint8Array){
   for(let i=0;i<bytes.length;i+=24576)chunks.push(btoa(String.fromCharCode(...bytes.subarray(i,i+24576))))
   return chunks.join('')
 }
-function decode(text:string){return Uint8Array.from(atob(text),c=>c.charCodeAt(0))}
+function decode(text:string){
+  const bytes=new Uint8Array(Math.floor(text.length*3/4))
+  let pos=0
+  for(let i=0;i<text.length;i+=65536){
+    const raw=atob(text.slice(i,i+65536))
+    for(let j=0;j<raw.length;j++)bytes[pos++]=raw.charCodeAt(j)
+  }
+  return bytes.subarray(0,pos)
+}
 async function key(password:string,salt:BufferSource){
   const material=await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveKey'])
   return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
