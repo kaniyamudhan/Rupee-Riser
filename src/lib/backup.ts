@@ -85,7 +85,7 @@ export const BACKUP_MODULE_NAMES: Record<BackupModuleId, string> = {
   accounts: 'Bank & Cash Accounts',
   categories: 'Categories',
   budgets: 'Monthly Budget Limits',
-  bills: 'Recurring Bills',
+  bills: 'Archived schedules',
   goals: 'Savings Goals & Contributions',
   habits: 'Habits & Habit Completion Logs',
   streaks: 'Daily Streaks & Milestones',

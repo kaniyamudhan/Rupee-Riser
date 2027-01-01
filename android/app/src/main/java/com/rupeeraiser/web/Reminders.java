@@ -26,10 +26,10 @@ public class Reminders extends Plugin {
         NotificationManager manager=c.getSystemService(NotificationManager.class);
         if(!manager.areNotificationsEnabled()){call.reject("Notifications disabled");return;}
         if(Build.VERSION.SDK_INT>=26){
-            manager.createNotificationChannel(new NotificationChannel("bills","Bills",NotificationManager.IMPORTANCE_DEFAULT));
-            if(manager.getNotificationChannel("bills").getImportance()==0){call.reject("Bills disabled");return;}
+            manager.createNotificationChannel(new NotificationChannel("habits","Habits",NotificationManager.IMPORTANCE_DEFAULT));
+            if(manager.getNotificationChannel("habits").getImportance()==0){call.reject("Habits disabled");return;}
         }
-        manager.notify(821,ReminderJob.branded(c,"bills").setContentText("Your payment reminders are ready.").build());
+        manager.notify(821,ReminderJob.branded(c,"habits").setContentText("Your reminders are ready.").build());
         call.resolve();
     }
     @PluginMethod public void sync(PluginCall call){

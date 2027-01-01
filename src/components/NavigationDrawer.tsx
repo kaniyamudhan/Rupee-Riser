@@ -49,7 +49,6 @@ const DRAWER_ITEMS: DrawerItemDef[] = [
   { id: 'budgets', label: 'Monthly Budgets', icon: IconPieChart, color: '#FF6078' },
   { id: 'charts', label: 'Financial Analytics', icon: IconBarChart, color: '#34705C' },
   { id: 'calendar', label: 'Calendar Activity', icon: IconCalendar, color: '#FFC83D' },
-  { id: 'bills', label: 'Recurring bills', icon: IconBell, color: '#FFAA24' },
   { id: 'diary', label: 'Daily Diary Notes', icon: IconBook, color: '#FFC83D' },
   { id: 'assets', label: 'Accounts & Net Worth', icon: IconBriefcase, color: '#27DDA0' },
   { id: 'vault', label: 'Document Vault', icon: IconShield, color: '#B36931' },

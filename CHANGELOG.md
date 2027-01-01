@@ -1,3 +1,12 @@
+# Rupee Raiser 4.2.0 · Android build 16
+
+- Open the menu from any section. A short tour points to controls on the map. The dashboard icon and landscape follow the same local time.
+- Swipe left or right across the diary paper to change days. Entries save before the page turns. Use the date field to jump directly to a day.
+- Pull down on the top handle to dismiss document previews, Profile & Hub and Quick Actions.
+- Reports show a 12-month grid with per-month amounts. Tap a month or year to update the charts.
+- Find Rapi under Settings → Home screen widgets. The widget uses the system font and calendars follow the app theme.
+- Removed recurring bills and their reminders. Existing schedules remain available in backups as archived data. Monthly budgets are unchanged.
+
 # Rupee Raiser 4.1.0 · Android build 15
 
 - Start with a skippable tour, monthly income and spending above the map, and a Back button on detail pages.

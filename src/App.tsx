@@ -1,3 +1,4 @@
+import {Sheet} from './components/Sheet'
 import {InboxNotice} from './components/InboxNotice'
 import {SymbolIcon} from './components/Symbol'
 import {Awards} from './components/Awards'
@@ -15,7 +16,6 @@ const AIInsightsPage = lazy(() => import('./pages/AIInsightsPage').then((m) => (
 const Budgets = lazy(() => import('./pages/Budgets').then((m) => ({ default: m.Budgets })))
 const GoalsPage = lazy(() => import('./pages/GoalsPage').then((m) => ({ default: m.GoalsPage })))
 const HabitsPage = lazy(() => import('./pages/HabitsPage').then((m) => ({ default: m.HabitsPage })))
-const RecurringBillsPage = lazy(() => import('./pages/RecurringBillsPage').then((m) => ({ default: m.RecurringBillsPage })))
 const DiaryPage = lazy(() => import('./pages/DiaryPage').then((m) => ({ default: m.DiaryPage })))
 const VaultPage = lazy(() => import('./pages/VaultPage').then((m) => ({ default: m.VaultPage })))
 const BadgesPage = lazy(() => import('./pages/BadgesPage').then((m) => ({ default: m.BadgesPage })))
@@ -42,7 +42,6 @@ export type AppPage =
   | 'budgets'
   | 'calendar'
   | 'assets'
-  | 'bills'
   | 'diary'
   | 'vault'
   | 'badges'
@@ -66,7 +65,6 @@ const NAV_ITEMS: NavItemDef[] = [
   { id: 'budgets', label: 'Budgets', icon: 'ChartPie' },
   { id: 'calendar', label: 'Calendar', icon: 'CalendarDays' },
   { id: 'assets', label: 'Net Worth', icon: 'BriefcaseBusiness' },
-  { id: 'bills', label: 'Bills', icon: 'AlarmClock' },
   { id: 'diary', label: 'Daily Diary', icon: 'BookOpen' },
   { id: 'vault', label: 'Vault', icon: 'ShieldCheck' },
   { id: 'badges', label: 'Rewards', icon: 'Trophy' },
@@ -84,7 +82,6 @@ const TITLES: Record<AppPage, string> = {
   budgets: 'Monthly Budgets',
   calendar: 'Calendar Activity',
   assets: 'Accounts & Net Worth',
-  bills: 'Recurring Bills',
   diary: 'Daily Diary Notes',
   vault: 'Document Vault',
   badges: 'Badges & Rewards',
@@ -154,7 +151,7 @@ export default function App() {
   )
 
   // Contextual month navigator ONLY on date-specific financial/calendar screens
-  const showMonthNav = page === 'charts' || page === 'transactions' || page === 'budgets'
+  const showMonthNav = page === 'transactions' || page === 'budgets'
 
   function openEdit(txn: Txn) {
     setEditTxn(txn)
@@ -367,18 +364,7 @@ export default function App() {
           </div>
 
           <div className="row" style={{ gap: 6, alignItems: 'center' }}>
-            {/* Money insights Page Shortcut */}
-            <button
-              type="button"
-              className="btn-icon"
-              style={{ width: 34, height: 34, fontSize: 16 }}
-              onClick={() => setPage('ai-insights')}
-              aria-label="Money insights"
-              title="Money insights"
-            >
-              <SymbolIcon name="Sparkles"/>
-            </button>
-
+            <button className="btn-icon" aria-label="Open menu" onClick={()=>setDrawerOpen(true)}><SymbolIcon name="Menu"/></button>
             {/* Voice Shortcut Button */}
             <button
               type="button"
@@ -425,7 +411,7 @@ export default function App() {
           if(action==='streak')setPage('habits')
           if(action==='voice')setVoiceOpen(true)
           if(action==='dashboard'){setPage('home',true)}
-          if(action==='bills'||action==='budgets'||action==='inbox'||action==='transactions'||action==='diary'||action==='habits'||action==='goals')setPage(action)
+          if(action==='budgets'||action==='inbox'||action==='transactions'||action==='diary'||action==='habits'||action==='goals')setPage(action)
         }}/>}
         <main className="desktop-content">
           <Suspense fallback={
@@ -466,7 +452,7 @@ export default function App() {
           ) : page === 'goals' ? (
             <GoalsPage currency={settings.currency} locale={settings.locale} />
           ) : page === 'charts' ? (
-            <Charts onEdit={openEdit} month={month} currency={settings.currency} locale={settings.locale} />
+            <Charts onMonth={setMonth} onEdit={openEdit} month={month} currency={settings.currency} locale={settings.locale} />
           ) : page === 'budgets' ? (
             <Budgets month={month} currency={settings.currency} locale={settings.locale} />
           ) : page === 'calendar' ? (
@@ -479,8 +465,6 @@ export default function App() {
             />
           ) : page === 'assets' ? (
             <Assets currency={settings.currency} locale={settings.locale} />
-          ) : page === 'bills' ? (
-            <RecurringBillsPage currency={settings.currency} locale={settings.locale} />
           ) : page === 'diary' ? (
             <DiaryPage />
           ) : page === 'vault' ? (
@@ -587,30 +571,13 @@ export default function App() {
 
       {/* Mobile Floating Action Radial/Sheet Menu */}
       {fabMenuOpen && (
-        <div className="sheet-backdrop mobile-only" onClick={() => setFabMenuOpen(false)}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <div className="sheet-handle" />
-
-            {/* Modal Header with Top-Left Close Button */}
-            <div className="sheet-header">
-              <button
-                type="button"
-                className="sheet-close-btn"
-                onClick={() => setFabMenuOpen(false)}
-                aria-label="Close"
-              >
-                <SymbolIcon name="X"/>
-              </button>
-              <h2 className="sheet-title">Quick Actions</h2>
-              <div className="sheet-header-spacer" />
-            </div>
-
+        <Sheet title="Quick Actions" onClose={()=>setFabMenuOpen(false)}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
               <button
                 type="button"
                 className="btn btn-outline"
                 onClick={() => handleQuickAdd('expense')}
-                style={{ padding: '16px 12px', flexDirection: 'column', gap: 6 }}
+                style={{ padding: '12px 8px', gap: 7 }}
               >
                 <span style={{ fontSize: 24 }}><SymbolIcon name="Wallet"/></span>
                 <span style={{ fontWeight: 750, fontSize: 13 }}>Add Expense</span>
@@ -620,7 +587,7 @@ export default function App() {
                 type="button"
                 className="btn btn-outline"
                 onClick={() => handleQuickAdd('income')}
-                style={{ padding: '16px 12px', flexDirection: 'column', gap: 6 }}
+                style={{ padding: '12px 8px', gap: 7 }}
               >
                 <span style={{ fontSize: 24 }}><SymbolIcon name="Banknote"/></span>
                 <span style={{ fontWeight: 750, fontSize: 13 }}>Add Income</span>
@@ -633,7 +600,7 @@ export default function App() {
                   setFabMenuOpen(false)
                   setVoiceOpen(true)
                 }}
-                style={{ padding: '16px 12px', flexDirection: 'column', gap: 6 }}
+                style={{ padding: '12px 8px', gap: 7 }}
               >
                 <span style={{ fontSize: 24 }}><SymbolIcon name="Mic"/></span>
                 <span style={{ fontWeight: 750, fontSize: 13 }}>Voice Entry</span>
@@ -646,7 +613,7 @@ export default function App() {
                   setFabMenuOpen(false)
                   setPage('calendar')
                 }}
-                style={{ padding: '16px 12px', flexDirection: 'column', gap: 6 }}
+                style={{ padding: '12px 8px', gap: 7 }}
               >
                 <span style={{ fontSize: 24 }}><SymbolIcon name="CalendarDays"/></span>
                 <span style={{ fontWeight: 750, fontSize: 13 }}>Calendar Activity</span>
@@ -660,7 +627,7 @@ export default function App() {
                   setFabMenuOpen(false)
                   setPage('diary')
                 }}
-                style={{ padding: '16px 12px', flexDirection: 'column', gap: 6 }}
+                style={{ padding: '12px 8px', gap: 7 }}
               >
                 <span style={{ fontSize: 24 }}><SymbolIcon name="BookOpen"/></span>
                 <span style={{ fontWeight: 750, fontSize: 13 }}>Daily Diary</span>
@@ -673,7 +640,7 @@ export default function App() {
                   setFabMenuOpen(false)
                   setPage('vault')
                 }}
-                style={{ padding: '16px 12px', flexDirection: 'column', gap: 6 }}
+                style={{ padding: '12px 8px', gap: 7 }}
               >
                 <span style={{ fontSize: 24 }}><SymbolIcon name="ShieldCheck"/></span>
                 <span style={{ fontWeight: 750, fontSize: 13 }}>Document Vault</span>
@@ -686,7 +653,7 @@ export default function App() {
                   setFabMenuOpen(false)
                   setPage('settings')
                 }}
-                style={{ padding: '16px 12px', flexDirection: 'column', gap: 6 }}
+                style={{ padding: '12px 8px', gap: 7 }}
               >
                 <span style={{ fontSize: 24 }}><SymbolIcon name="Settings"/></span>
                 <span style={{ fontWeight: 750, fontSize: 13 }}>Settings & Data</span>
@@ -699,22 +666,13 @@ export default function App() {
                   setFabMenuOpen(false)
                   setProfileOpen(true)
                 }}
-                style={{ padding: '16px 12px', flexDirection: 'column', gap: 6 }}
+                style={{ padding: '12px 8px', gap: 7 }}
               >
                 <span style={{ fontSize: 24 }}><SymbolIcon name="UserRound"/></span>
                 <span style={{ fontWeight: 750, fontSize: 13 }}>Profile & Hub</span>
               </button>
             </div>
-            <button
-              type="button"
-              className="btn btn-outline"
-              style={{ width: '100%' }}
-              onClick={() => setFabMenuOpen(false)}
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
+        </Sheet>
       )}
 
       {/* Global Modals */}

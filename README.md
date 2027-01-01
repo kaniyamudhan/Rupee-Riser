@@ -1,8 +1,8 @@
 <p align="center"><img src="public/logo.png" width="112" alt="Rupee Raiser"></p>
 <h1 align="center">Rupee Raiser</h1>
 <p align="center">A personal finance tracker, habit garden and private diary in one illustrated world.</p>
-<p align="center"><a href="https://github.com/kaniyamudhan/Rupee-Riser/raw/refs/heads/main/downloads/Rupee-Raiser-4.1.0.apk"><strong>Download Android 4.1.0</strong></a> · <a href="downloads/SHA256SUMS">SHA-256</a> · <a href="docs/BUILD.md">Build locally</a> · <a href="SECURITY.md">Privacy and security</a></p>
-[What changed in 4.1](CHANGELOG.md) · [Build 14 report](PRODUCTION_V1_REPORT.md) · [What changed in 4.0](docs/4.0.md) · [Rapi artwork and state mapping](MASCOT_STATE_MACHINE.md)
+<p align="center"><a href="https://github.com/kaniyamudhan/Rupee-Riser/raw/refs/heads/main/downloads/Rupee-Raiser-4.2.0.apk"><strong>Download Android 4.2.0</strong></a> · <a href="downloads/SHA256SUMS">SHA-256</a> · <a href="docs/BUILD.md">Build locally</a> · <a href="SECURITY.md">Privacy and security</a></p>
+[What changed in 4.2](CHANGELOG.md) · [Build 14 report](PRODUCTION_V1_REPORT.md) · [What changed in 4.0](docs/4.0.md) · [Rapi artwork and state mapping](MASCOT_STATE_MACHINE.md)
 
 
 ## Explore the app
@@ -13,14 +13,21 @@
 
 Start in **Transactions** to record income or an expense. Visit **Habit Garden** to plan a month, **Goal Mountain** to track savings, or **Diary Cottage** to write a note. The river flows and the trees remain still. Reduced motion keeps the scene still.
 
-- **Money** · Track accounts, transfers, category budgets, bills and savings goals. Reorder the dashboard or hide sections you rarely use.
+- **Money** · Track accounts, transfers, category budgets and savings goals. Reorder the dashboard or hide sections you rarely use.
 - **Smart Inbox** · Review supported payments. Paste alerts and import CSV or supported PDF statements under Settings → Smart Transaction Detection. Choose the account and category before confirming. A missing or ambiguous alert needs manual review.
 - **Rapi** · Earn one active day for a meaningful action such as completing a habit, writing a diary entry or reviewing your finances. Opening the app and passive captures do not count.
-- **Personalization** · Choose a calendar wallpaper, switch between day and night themes, and control XP and badge celebrations.
+- **Personalization** · Switch between day and night themes, and control XP and badge celebrations.
 - **Local data** · Core tracking works offline. No bank login or cloud account is required. Export an encrypted backup before changing installations.
 
 <details>
-<summary>More screenshots · night, inbox and customization</summary>
+<summary>More screenshots · guided tour, reports, diary and documents</summary>
+<p>
+<img src="docs/screenshots/guided.png" width="30%" alt="Dashboard tour">
+<img src="docs/screenshots/months.png" width="30%" alt="Month grid">
+<img src="docs/screenshots/pages.png" width="30%" alt="Swipeable diary">
+<img src="docs/screenshots/hub.png" width="30%" alt="Profile and Hub">
+<img src="docs/screenshots/reader.png" width="30%" alt="Document viewer">
+</p>
 <p>
 <img src="docs/screenshots/sky-night.png" width="30%" alt="Night landscape">
 <img src="docs/v1/mail-review.png" width="30%" alt="Review a synthetic payment">
@@ -35,16 +42,15 @@ Screenshots use synthetic data in a mobile browser. Android launcher placement a
 [Privacy policy](PRIVACY_POLICY.md) · [Security audit](SECURITY_AUDIT.md) · [Backup and migration](RELEASE_SIGNING_GUIDE.md) · [Verification](TEST_REPORT.md)
 
 
-The [signed standard APK](downloads/Rupee-Raiser-4.1.0.apk) targets Android 7.0 and newer. Package **com.rupeeraiser.web**, version **4.1.0**, version code **15**. Verify the [checksum](downloads/SHA256SUMS) before installing. Keep Android security checks enabled. The standard package excludes direct SMS permissions.
+The [signed standard APK](downloads/Rupee-Raiser-4.2.0.apk) targets Android 7.0 and newer. Package **com.rupeeraiser.web**, version **4.2.0**, version code **16**. Verify the [checksum](downloads/SHA256SUMS) before installing. Keep Android security checks enabled. The standard package excludes direct SMS permissions.
 
-**Upgrading from a debug preview?** The signed public 4.1.0 release uses the established release key. The older personal debug preview has a different signing key. Android will reject an in-place update from a differently signed preview. Do not clear storage or uninstall to resolve that message. Export a backup and verify restoration on a separate device or profile first.
+**Upgrading from a debug preview?** The signed public 4.2.0 release uses the established release key. The older personal debug preview has a different signing key. Android will reject an in-place update from a differently signed preview. Do not clear storage or uninstall to resolve that message. Export a backup and verify restoration on a separate device or profile first.
 
 1. Choose a display name. Optionally select **Open notification access**. On the Android notification access screen, choose Rupee Raiser and review the permission. Manual entry works without it.
 2. In **Settings → Smart Transaction Detection**, review selected sources and verify that the listener is connected. The group includes Truecaller, Google Messages, Samsung Messages, supported payment apps and the detected default SMS app when available. Add other trusted packages individually. Some devices hide notification details.
-3. In **Settings**, choose **Add Rapi to home screen** and confirm the launcher prompt. If unavailable, use the Android widget picker. Pause the tile in Settings, or long press it on your launcher to remove it.
+3. In **Settings → Home screen widgets**, choose **Add Rapi to home screen** and confirm the launcher prompt. If unavailable, use the Android widget picker. Pause the tile in Settings, or long press it on your launcher to remove it.
 4. Open **Habit Garden** to view active days, best streak and Rapi’s personality. The retired Daily Journey screen no longer appears. Older session records remain compatible with backups.
 
-**Midorima widget font** · On Android, go to **Settings → Personalization → Rapi widget font → Choose Midorima TTF** and select your own `Midorima-PersonalUse-Regular.ttf`. The app stores it privately on that phone and refreshes the streak count and dialogue. Choose **Restore system font** to remove it. The font is excluded from the APK, backups and repository.
 
 ## Development
 

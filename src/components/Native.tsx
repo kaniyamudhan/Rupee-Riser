@@ -15,9 +15,8 @@ import {formatMoney} from '../lib/money'
 import {useToast} from './toast'
 
 export const android=Capacitor.getPlatform()==='android'
-type Status={midorima:boolean;detection:boolean;restricted?:boolean;pipEnabled:boolean;pipCount:number;pinSupported:boolean;metrics:Record<string,string|number>;connected:boolean;permission:boolean;read:boolean;pending:number;access:boolean;personal:boolean;sms:boolean;packages:string[];error:boolean}
+type Status={detection:boolean;restricted?:boolean;pipEnabled:boolean;pipCount:number;pinSupported:boolean;metrics:Record<string,string|number>;connected:boolean;permission:boolean;read:boolean;pending:number;access:boolean;personal:boolean;sms:boolean;packages:string[];error:boolean}
 export const native=registerPlugin<{
-  widgetFont(p:{reset:boolean}):Promise<Status>
   detection(p:{enabled:boolean}):Promise<Status>
   testParser(p:{sample:string}):Promise<Partial<AlertItem>>;clearStats():Promise<Status>;recent():Promise<Status>;authenticate():Promise<void>;status():Promise<Status>;access(p?:{defaults:boolean}):Promise<void>;widget(p:{enabled:boolean;pin?:boolean}):Promise<Status>;sms(p:{enabled:boolean}):Promise<Status>
   sharedPayment():Promise<{payment?:Partial<AlertItem>}>
@@ -91,7 +90,6 @@ export function NativeSettings(){
   const [pkg,choose]=useState('')
   const [state,set]=useState<Status>()
   const {settings:s,update}=useAppSettings()
-  const goals=useGoals()
   const toast=useToast()
   const error=()=>toast.show('Check notification access in Android Settings.')
   useEffect(()=>{
@@ -124,6 +122,22 @@ export function NativeSettings(){
       {state.error&&<p>A capture failed. Review missing payments manually.</p>}
     </>}
     <p><label><input type="checkbox" checked={!!s.autoRecord} onChange={e=>update({autoRecord:e.target.checked})}/> Auto-save recognized UPI debits after unlock. Requires a reference, learned merchant category and mapped account. Alerts can be misclassified. Review Auto-saved entries regularly.</label></p>
+  </section>
+}
+export function WidgetSettings(){
+  const {settings:s,update}=useAppSettings()
+  const goals=useGoals()
+  const [state,set]=useState<Status>()
+  const toast=useToast()
+  const error=()=>toast.show('Could not load widget settings.')
+  useEffect(()=>{
+    const refresh=()=>{if(android)void native.status().then(set).catch(error)}
+    refresh()
+    window.addEventListener('focus',refresh)
+    return ()=>window.removeEventListener('focus',refresh)
+  },[])
+  if(!android)return <p>Use the Android app to add home screen widgets.</p>
+  return <section className="card cottage">
     {state&&<div className="pip-controls">
       <div className="quest-banner"><strong>Rapi · {state.pipCount} pinned</strong><img className="rapi-bounce" src="/rapi.webp" alt="Rapi"/></div>
       <label className="quest-option"><span>Show Rapi and my streak</span><input type="checkbox" checked={state.pipEnabled} onChange={e=>native.widget({enabled:e.target.checked}).then(set).catch(error)}/></label>
@@ -180,7 +194,7 @@ export function PhoneSetup({done}:{done:()=>void}){
   return <Sheet title="Set up your phone" onClose={close}>
     <div className="phone-setup">
       <p>Choose what to allow. You can keep typing and recording payments manually.</p>
-      <section><strong>Bills and habit reminders</strong>
+      <section><strong>App reminders</strong>
         <button className="btn" disabled={busy||allowed} onClick={()=>ask(()=>reminders.status({ask:true}))}>{allowed?'✓ Notifications allowed':'Allow notifications'}</button>
       </section>
       <section><strong>Voice diary and transactions</strong>
@@ -201,21 +215,4 @@ export function PhoneSetup({done}:{done:()=>void}){
       <button className="btn btn-primary" onClick={close}>Continue</button>
     </div>
   </Sheet>
-}
-
-export function WidgetFont(){
- const [enabled,set]=useState<boolean>()
- const [busy,wait]=useState(false)
- const toast=useToast()
- useEffect(()=>{if(android)void native.status().then(s=>set(!!s.midorima)).catch(()=>set(false))},[])
- if(!android||enabled===undefined)return null
- async function change(){
-  wait(true)
-  try{set((await native.widgetFont({reset:!!enabled})).midorima)}
-  catch(e){toast.show(e instanceof Error?e.message:'Could not change widget font')}
-  finally{wait(false)}
- }
- return <div className="card"><strong>Rapi widget font · {enabled?'Midorima':'System'}</strong>
- <p><button className="btn" disabled={busy} onClick={change}>{enabled?'Restore system font':'Choose Midorima TTF'}</button></p>
- {!enabled&&<small>Select Midorima-PersonalUse-Regular.ttf for personal use. It stays on this phone.</small>}</div>
 }

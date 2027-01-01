@@ -65,7 +65,6 @@ public class Companion extends Widgets {
                 .put("last",state.lastDate).put("done",state.done).put("segment",p.segment).put("mascot",face)
                 .put("theme",theme).put("messageId",p.id).put("refresh",time).toString());
         }catch(Exception ignored){}
-        android.graphics.Typeface font=WidgetHeading.load(c);
         for(int id:ids){
             Bundle options=m.getAppWidgetOptions(id);
             int height=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,140);
@@ -78,7 +77,6 @@ public class Companion extends Widgets {
             v.setTextViewText(R.id.speech,p.message);
             v.setTextViewText(R.id.streak,Integer.toString(state.current));
             v.setTextViewTextSize(R.id.streak,android.util.TypedValue.COMPLEX_UNIT_SP,Math.max(16,Math.min(30,Math.min(width,height)/7)));
-            if(font!=null)WidgetHeading.apply(c,v,font,ink,width,height,state.current,p.message);
             Intent open=new Intent(c,MainActivity.class).setAction("riser."+state.destination());
             v.setOnClickPendingIntent(R.id.companion,PendingIntent.getActivity(c,2,open,PendingIntent.FLAG_IMMUTABLE));
             m.updateAppWidget(id,v);

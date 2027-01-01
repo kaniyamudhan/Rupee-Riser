@@ -9,15 +9,17 @@ import {db} from '../db'
 import {useLiveQuery} from 'dexie-react-hooks'
 import type {Txn} from '../types'
 interface Props {
+  onMonth:(month:string)=>void
   onEdit:(t:Txn)=>void
   month: string
   currency: string
   locale: string
 }
 
-export function Charts({ onEdit,month, currency, locale }: Props) {
+export function Charts({ onMonth,onEdit,month, currency, locale }: Props) {
   const result=useLiveQuery(()=>db.transactions.toArray().catch(()=>null))
   const all=result??[]
+  const [year,setYear]=useState(Number(month.slice(0,4)))
   const [account,choose]=useState('')
   const [focus,setFocus]=useState({expense:'',income:''})
   const txns=useMemo(()=>all.filter(t=>(!account||t.accountId===account||t.toAccountId===account)),[all,account])
@@ -70,6 +72,20 @@ export function Charts({ onEdit,month, currency, locale }: Props) {
   const flows=monthTotals(txns,month)
   return (
     <div className="page">
+      <section className="month-board card" aria-label="Monthly report">
+        <div className="row between"><strong>Monthly report</strong><div className="year-strip">
+          {[year-1,year,year+1].map(y=><button key={y} aria-pressed={year===y} onClick={()=>{setYear(y);onMonth(y+month.slice(4))}}>{y}</button>)}
+        </div></div>
+        <div className="month-grid">{Array.from({length:12},(_,i)=>{
+          const key=year+'-'+String(i+1).padStart(2,'0')
+          const value=monthTotals(txns,key)[mode]
+          return <button key={key} aria-label={key} aria-pressed={month===key} onClick={()=>onMonth(key)}>
+            {new Date(year,i,1).toLocaleString(locale,{month:'short'})}
+            <small>{value?new Intl.NumberFormat(locale,{notation:'compact',maximumFractionDigits:1}).format(value):'–'}</small>
+          </button>
+        })}</div>
+        <div className="row between"><span>{mode==='expense'?'Spent':'Received'} · {month}</span><strong>{money(total)}</strong></div>
+      </section>
       <div className="filters"><select aria-label="Account" value={account} onChange={e=>choose(e.target.value)}><option value="">All accounts</option>{accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select>
       <button className="btn" onClick={()=>filter('')}>All Categories</button>
       <button className="btn" onClick={()=>{choose('');setFocus({expense:'',income:''})}}>Reset</button></div>

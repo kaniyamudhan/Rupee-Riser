@@ -1,3 +1,4 @@
+import {Sheet} from './Sheet'
 import {PrimaryAccount} from './PrimaryAccount'
 import {SymbolIcon} from '../components/Symbol'
 import { useState } from 'react'
@@ -33,18 +34,6 @@ export function ProfileModal({ onClose, onNavigate }: Props) {
   const activeGoalsCount = goals.filter((g) => !g.isCompleted).length
   const unlockedBadgesCount = badges.filter((b) => b.unlocked).length
 
-  // Profile completion calculation
-  const completionScore = [
-    Boolean(settings.userName && settings.userName !== 'Raiser'),
-    Boolean(settings.email),
-    Boolean(settings.phoneNumber),
-    txns.length > 0,
-    goals.length > 0,
-    Boolean(settings.isPinEnabled)
-  ].filter(Boolean).length
-
-  const completionPct = Math.round((completionScore / 6) * 100)
-
   async function handleSaveProfile() {
     await update({
       userName: name.trim() || 'Raiser',
@@ -66,327 +55,36 @@ export function ProfileModal({ onClose, onNavigate }: Props) {
     { id: 'charts', title: 'Analytics', desc: 'Spending & net worth', icon: 'ChartColumn', color: '#37877A' },
     { id: 'budgets', title: 'Budgets', desc: 'Category monthly limits', icon: 'ChartPie', color: '#EF4444' },
     { id: 'assets', title: 'Accounts', desc: 'Bank, UPI & cash accounts', icon: 'BriefcaseBusiness', color: '#10B981' },
-    { id: 'bills', title: 'Bills', desc: 'Upcoming payments', icon: 'AlarmClock', color: '#F59E0B' },
     { id: 'diary', title: 'Daily Diary', desc: 'Nightly journal quest & notes', icon: 'BookOpen', color: '#F59E0B' },
     { id: 'vault', title: 'Vault', desc: 'Secure PDF & documents', icon: 'ShieldCheck', color: '#235442' },
     { id: 'badges', title: 'Rewards', desc: 'Badges & points ledger', icon: 'Trophy', color: '#EAB308' },
     { id: 'settings', title: 'Settings', desc: 'Backup, PIN & preferences', icon: 'Settings', color: '#6B7280' }
   ]
 
-  return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()} style={{ maxHeight: '92vh' }}>
-        <div className="sheet-handle" />
-
-        {/* Modal Header with Top-Left Close Button */}
-        <div className="sheet-header">
-          <button
-            type="button"
-            className="sheet-close-btn"
-            onClick={onClose}
-            aria-label="Close"
-          >
-            <SymbolIcon name="X"/>
-          </button>
-          <h2 className="sheet-title">Profile & Hub</h2>
-          <div className="sheet-header-spacer" />
-        </div>
-
-        {/* Profile Hero Card */}
-        <div
-          style={{
-            background: '#285b51',
-            color: '#FFFFFF',
-            borderRadius: 'var(--radius-xl)',
-            padding: '20px 22px',
-            marginBottom: 16,
-            boxShadow: 'var(--shadow-card)'
-          }}
-        >
-          <div className="row" style={{ gap: 14 }}>
-            <div style={{ position: 'relative' }}>
-              {settings.avatarUrl?.startsWith("data:image/")?<img
-                src={settings.avatarUrl}
-                alt="Avatar"
-                style={{
-                  width: 58,
-                  height: 58,
-                  borderRadius: 'var(--radius-md)',
-                  objectFit:"cover",
-                  border: '2px solid rgba(255, 255, 255, 0.4)',
-                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.2)'
-                }}
-              />:<span className="profile-avatar"><SymbolIcon name={settings.avatarUrl||"UserRound"} size={32}/></span>}
-              <span
-                style={{
-                  position: 'absolute',
-                  bottom: -4,
-                  right: -4,
-                  background: '#22C55E',
-                  borderRadius: '50%',
-                  width: 16,
-                  height: 16,
-                  border: '2px solid #FFFFFF'
-                }}
-                title="Active"
-              />
-            </div>
-
-            <div style={{ flex: 1, minWidth: 0 }}>
-              {isEditing ? (
-                <div
-                  style={{
-                    background: 'var(--bg-card)',
-                    padding: '14px',
-                    borderRadius: 'var(--radius-lg)',
-                    border: '1px solid var(--border)',
-                    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.25)',
-                    color: 'var(--text-primary)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 10
-                  }}
-                >
-                  <div style={{ fontWeight: 800, fontSize: 13, color: 'var(--text-primary)' }}>
-                    Edit Profile Sanctuary
-                  </div>
-                  <div>
-                    <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
-                      DISPLAY NAME
-                    </label>
-                    <input
-                      className="input"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. Stuart"
-                      style={{
-                        padding: '8px 10px',
-                        fontSize: 13,
-                        width: '100%',
-                        boxSizing: 'border-box',
-                        background: 'var(--bg-input)',
-                        color: 'var(--text-primary)',
-                        border: '1px solid var(--border)'
-                      }}
-                      autoFocus
-                    />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
-                      EMAIL ADDRESS
-                    </label>
-                    <input
-                      className="input"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="e.g. user@example.com"
-                      style={{
-                        padding: '8px 10px',
-                        fontSize: 13,
-                        width: '100%',
-                        boxSizing: 'border-box',
-                        background: 'var(--bg-input)',
-                        color: 'var(--text-primary)',
-                        border: '1px solid var(--border)'
-                      }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>
-                      PHONE NUMBER
-                    </label>
-                    <input
-                      className="input"
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="e.g. +91 98765 43210"
-                      style={{
-                        padding: '8px 10px',
-                        fontSize: 13,
-                        width: '100%',
-                        boxSizing: 'border-box',
-                        background: 'var(--bg-input)',
-                        color: 'var(--text-primary)',
-                        border: '1px solid var(--border)'
-                      }}
-                    />
-                  </div>
-                  <div className="row" style={{ gap: 8, marginTop: 4 }}>
-                    <button
-                      type="button"
-                      className="btn btn-outline btn-sm grow"
-                      onClick={() => {
-                        setName(settings.userName || 'Raiser')
-                        setEmail(settings.email || '')
-                        setPhone(settings.phoneNumber || '')
-                        setIsEditing(false)
-                      }}
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm grow"
-                      onClick={handleSaveProfile}
-                    >
-                      Save
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div>
-                  <div className="row between" style={{ alignItems: 'flex-start' }}>
-                    <div>
-                      <div style={{ fontSize: 18, fontWeight: 800 }}>{settings.userName || 'Raiser'}</div>
-                      <div style={{ fontSize: 12, opacity: 0.9, marginTop: 2 }}>
-                        <SymbolIcon name="Mail"/> {settings.email || 'No email added'}
-                      </div>
-                      <div style={{ fontSize: 12, opacity: 0.9, marginTop: 2 }}>
-                        <SymbolIcon name="Phone"/> {settings.phoneNumber || 'No phone added'}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      className="link-btn"
-                      style={{
-                        color: '#FFFFFF',
-                        background: 'rgba(255, 255, 255, 0.2)',
-                        padding: '4px 10px',
-                        borderRadius: 999,
-                        fontSize: 12,
-                        fontWeight: 700
-                      }}
-                      onClick={() => setIsEditing(true)}
-                    >
-                      <SymbolIcon name="Pencil"/> Edit Profile
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              <div className="row" style={{ gap: 10, marginTop: 10, flexWrap: 'wrap' }}>
-                <span
-                  style={{
-                    background: 'rgba(255, 255, 255, 0.2)',
-                    padding: '3px 8px',
-                    borderRadius: 'var(--radius-full)',
-                    fontSize: 12,
-                    fontWeight: 750
-                  }}
-                >
-                  <SymbolIcon name="Flame"/> {streak?.currentStreak ?? 0}d Streak
-                </span>
-                <span
-                  style={{
-                    background: 'rgba(255, 255, 255, 0.2)',
-                    padding: '3px 8px',
-                    borderRadius: 'var(--radius-full)',
-                    fontSize: 12,
-                    fontWeight: 750
-                  }}
-                >
-                  <SymbolIcon name="Coins"/> {totalPoints} RR Pts
-                </span>
-                <span
-                  style={{
-                    background: 'rgba(255, 255, 255, 0.2)',
-                    padding: '3px 8px',
-                    borderRadius: 'var(--radius-full)',
-                    fontSize: 12,
-                    fontWeight: 750
-                  }}
-                >
-                  <SymbolIcon name="Trophy"/> {unlockedBadgesCount} Badges
-                </span>
-                <span
-                  style={{
-                    background: 'rgba(255, 255, 255, 0.2)',
-                    padding: '3px 8px',
-                    borderRadius: 'var(--radius-full)',
-                    fontSize: 12,
-                    fontWeight: 750
-                  }}
-                >
-                  <SymbolIcon name="Target"/> {activeGoalsCount} Goals
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Profile Progress Bar */}
-          <div style={{ marginTop: 14, paddingTop: 10, borderTop: '1px solid rgba(255, 255, 255, 0.16)' }}>
-            <div className="row between" style={{ fontSize: 11, marginBottom: 4, opacity: 0.9 }}>
-              <span>Profile Sanctuary Setup</span>
-              <span>{completionPct}% Complete</span>
-            </div>
-            <div style={{ height: 6, background: 'rgba(255, 255, 255, 0.25)', borderRadius: 3, overflow: 'hidden' }}>
-              <div style={{ width: `${completionPct}%`, height: '100%', background: '#A1C96D', borderRadius: 3 }} />
-            </div>
-          </div>
-        </div>
-
-
-        {/* Feature Hub Navigation Grid */}
-        <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 12, color: 'var(--text-primary)' }}>
-          All Application Modules
-        </div>
-
-        <PrimaryAccount manage={()=>handleSelect('assets')}/>
-        <div className="hub-grid">
-          {HUB_ITEMS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="card"
-              style={{
-                padding: '14px',
-                margin: 0,
-                textAlign: 'left',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                cursor: 'pointer',
-                border: '1px solid var(--border)'
-              }}
-              onClick={() => handleSelect(item.id)}
-            >
-              <div
-                style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: 'var(--radius-md)',
-                  background: `${item.color}18`,
-                  display: 'grid',
-                  placeItems: 'center',
-                  fontSize: 18,
-                  flexShrink: 0
-                }}
-              >
-                <SymbolIcon name={item.icon}/>
-              </div>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 800, fontSize: 14, color: 'var(--text-primary)' }}>
-                  {item.title}
-                </div>
-                <div className="dim" style={{ fontSize: 11, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {item.desc}
-                </div>
-              </div>
-            </button>
-          ))}
-        </div>
-
-        <button
-          type="button"
-          className="btn btn-outline"
-          style={{ width: '100%', padding: '12px' }}
-          onClick={onClose}
-        >
-          Close Hub
-        </button>
+  return <Sheet title="Profile & Hub" onClose={onClose}>
+    <div className="profile-hub">
+      <div className="identity">
+        {settings.avatarUrl?.startsWith('data:image/')?<img src={settings.avatarUrl} alt=""/>:<SymbolIcon name={settings.avatarUrl||'UserRound'} size={32}/>}
+        <strong>{settings.userName||'Raiser'}</strong>
+        <button className="btn" onClick={()=>{setName(settings.userName||'');setPhone(settings.phoneNumber||'');setEmail(settings.email||'');setIsEditing(!isEditing)}}>{isEditing?'Cancel':'Edit'}</button>
       </div>
+      {isEditing?<form onSubmit={e=>{e.preventDefault();void handleSaveProfile()}}>
+        <label>Name<input className="input" value={name} onChange={e=>setName(e.target.value)} required/></label>
+        <label>Email<input type="email" className="input" value={email} onChange={e=>setEmail(e.target.value)}/></label>
+        <label>Phone<input type="tel" className="input" value={phone} onChange={e=>setPhone(e.target.value)}/></label>
+        <button className="btn btn-primary">Save profile</button>
+      </form>:<>
+        <div className="profile-stats"><span>{txns.length} records</span><span>{activeGoalsCount} goals</span>
+          {!settings.noXP&&<span>{totalPoints} pts</span>}
+        </div>
+        <details><summary>Account preferences</summary><PrimaryAccount manage={()=>handleSelect('assets')}/></details>
+        <div className="hub-grid">
+          {HUB_ITEMS.map(item=><button key={item.id} onClick={()=>handleSelect(item.id)}>
+            <SymbolIcon name={item.icon} size={20}/>{item.title}
+          </button>)}
+        </div>
+        <small>{streak?.currentStreak||0} day streak · {unlockedBadgesCount} {unlockedBadgesCount===1?'reward':'rewards'} unlocked</small>
+      </>}
     </div>
-  )
+  </Sheet>
 }

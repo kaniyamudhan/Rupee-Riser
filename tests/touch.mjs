@@ -1,0 +1,65 @@
+import {chromium} from 'playwright-core'
+import {readdirSync} from 'node:fs'
+import {createServer} from 'vite'
+import assert from 'node:assert/strict'
+const root='node_modules/.browser/'
+const server=await createServer({server:{host:'127.0.0.1',port:5198,strictPort:true}})
+await server.listen()
+const browser=await chromium.launch({executablePath:root+readdirSync(root).find(x=>x.startsWith('chromium_headless'))+'/chrome-headless-shell-linux64/chrome-headless-shell'})
+try{
+ const p=await browser.newPage({viewport:{width:360,height:780},isMobile:true,hasTouch:true})
+ const session=await p.context().newCDPSession(p)
+ p.setDefaultTimeout(8000)
+ async function drag(x,y,dx,dy){
+   const send=(type,f)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:x+dx*f,y:y+dy*f}]})
+   await send('touchStart',0)
+   for(let i=1;i<=10;i++)await send('touchMove',i/10)
+   await send('touchEnd',1)
+   await p.waitForTimeout(360)
+ }
+ const tap=name=>p.getByRole('button',{name,exact:true}).first().tap()
+ const shot=async name=>{
+   await p.waitForTimeout(400)
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+   await p.screenshot({path:'evidence/'+name+'.png'})
+ }
+ await p.goto('http://127.0.0.1:5198/')
+ await p.locator('.onboarding-overlay input').first().fill('Mira')
+ await p.getByText(/Get Started/).tap()
+ await p.locator('.tour').waitFor()
+ await shot('guided')
+ await tap('Skip tour')
+ await tap('Diary Cottage')
+ const date=p.getByLabel('Diary date')
+ await date.fill('2026-12-30')
+ await p.getByLabel('Diary entry').fill('One day')
+ await p.getByLabel('Diary entry').blur()
+ await shot('pages')
+ const b=await p.getByLabel('Diary entry').boundingBox()
+ await drag(b.x+b.width-20,b.y+30,-170,0)
+ assert.equal(await date.inputValue(),'2026-12-31')
+ await drag(b.x+10,b.y+30,170,0)
+ assert.equal(await date.inputValue(),'2026-12-30')
+ assert.equal(await p.getByLabel('Diary entry').inputValue(),'One day')
+ await tap('Back')
+ await p.evaluate(async()=>{
+   const {db}=await import('/src/db.ts')
+   await db.vaultDocs.put({id:'test',fileName:'receipt.txt',fileBlob:new Blob(['Dinner receipt'],{type:'text/plain'}),fileSize:14,fileType:'text/plain',createdAt:1,title:'Receipt',category:'bills'})
+ })
+ await tap('Document Library')
+ await tap('View')
+ await p.getByText('Dinner receipt').waitFor()
+ await shot('reader')
+ const grip=await p.locator('.pull-tab').boundingBox()
+ await drag(175,grip.y+13,0,110)
+ await p.locator('.sheet-backdrop').waitFor({state:'hidden'})
+ await tap('Back')
+ await tap('Profile')
+ await shot('hub')
+ await tap('Analytics')
+ await p.locator('.month-grid button').nth(8).tap()
+ assert.equal(await p.locator(".month-grid button").count(),12)
+ assert.equal(await p.locator(".month-grid button[aria-pressed=true]").getAttribute("aria-label"),(await p.locator(".year-strip [aria-pressed=true]").innerText())+"-09")
+ await shot('months')
+ console.log('Touch page turn, autosave, document drag, profile and report picker passed')
+}finally{await browser.close();await server.close()}

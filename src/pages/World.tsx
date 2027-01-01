@@ -1,5 +1,7 @@
 import {useTransactions} from '../data/useLive'
 import {formatMoney} from '../lib/money'
+import {Sunrise,Sun,Sunset,Moon} from 'lucide-react'
+import {createPortal} from 'react-dom'
 import {Valley} from '../components/Valley'
 import {useEffect,useState} from 'react'
 import {SymbolIcon} from '../components/Symbol'
@@ -52,22 +54,43 @@ export function World({tour,go,menu,dashboard,add,voice,profile}:{tour:boolean;g
   const date=todayISO(),hour=clock.getHours()
   const [step,move]=useState(()=>localStorage.getItem('tour.v1')?3:0)
   const active=tour&&step<3
-  const tips=['Open your dashboard for balances and spending trends.','Tap a place to open transactions, goals or your diary.','No payment alert? Log an expense or speak the amount here.']
+  const tips=[
+    ['.money-overview','Financial dashboard','Check balances and monthly spending.'],
+    ['.land button','Transactions','Tap here to see income and expenses.'],
+    ['.world aside .btn-primary','Add expense','Record a payment here or use Voice & text.']
+  ]
   const finish=()=>{localStorage.setItem('tour.v1','done');move(3)}
   useEffect(()=>{
-    if(active)document.querySelector('.tour')?.scrollIntoView({block:'center'})
+    if(!active)return
+    const target=document.querySelector<HTMLElement>(tips[step][0])
+    const popup=document.querySelector<HTMLElement>('.tour')
+    if(!target||!popup)return
+    function place(){
+      if(!target||!popup)return
+      const box=target.getBoundingClientRect()
+      const x=box.left+box.width/2
+      const left=Math.max(10,Math.min(x-popup.offsetWidth/2,innerWidth-popup.offsetWidth-10))
+      const above=box.bottom+popup.offsetHeight+100>innerHeight
+      popup.dataset.above=String(above)
+      popup.style.left=left+'px'
+      popup.style.top=(above?box.top-popup.offsetHeight-18:box.bottom+18)+'px'
+      popup.style.setProperty('--pointer',x-left+'px')
+    }
+    target.classList.add('tour-target')
+    target.scrollIntoView({block:'center',behavior:'instant'})
+    place()
+    window.addEventListener('resize',place)
+    window.addEventListener('scroll',place,true)
+    return ()=>{
+      target.classList.remove('tour-target')
+      window.removeEventListener('resize',place)
+      window.removeEventListener('scroll',place,true)
+    }
   },[active,step])
-  function tip(i:number){
-    if(!active||i!==step)return null
-    return <div className="tour" onClick={finish} role="region" aria-label="Quick tour">
-      <strong>↓ Quick tour · {step+1}/3</strong><p>{tips[i]}</p>
-      <button className="btn" onClick={finish}>Skip tour</button>
-      <button className="btn btn-primary" onClick={e=>{e.stopPropagation();if(step===2)finish();else move(step+1)}}>{step===2?'Finish':'Next →'}</button>
-    </div>
-  }
   const tx=useTransactions().filter(t=>t.date.startsWith(date.slice(0,7))&&t.date<=date)
   const sum=(kind:string)=>formatMoney(tx.reduce((n,t)=>t.type===kind?n+t.amount:n,0),s.currency,s.locale)
   const sky=hour<5||hour>=19?'night':hour<8?'dawn':hour>=17?'sunset':'day'
+  const SkyIcon={dawn:Sunrise,day:Sun,sunset:Sunset,night:Moon}[sky]
   const logs=useHabitLogs(date),habits=useHabits().filter(h=>scheduled(h,date))
   const done=habits.filter(h=>logs.some(l=>l.completed&&l.habitId===h.id)).length
   const journal=useDiaryNotes(date).length
@@ -80,19 +103,23 @@ export function World({tour,go,menu,dashboard,add,voice,profile}:{tour:boolean;g
       {!s.noXP&&<button className="level" onClick={()=>go('badges')}><SymbolIcon name="Star"/> Lv {1+Math.floor(xp/100)}</button>}
       <button aria-label="Profile" onClick={profile}>{s.avatarUrl?.startsWith('data:image/')?<img src={s.avatarUrl} alt=""/>:<SymbolIcon name={s.avatarUrl||"UserRound"} size={22}/>}</button>
     </header>
-    {tip(0)}
-    <button aria-label="Financial dashboard" className="money-overview" onClick={dashboard}>
-      <strong>Financial dashboard →</strong><small>This month</small>
+    {active&&createPortal(<div key={step} className="tour" role="region" aria-label="Quick tour" onClick={e=>{if(e.target===e.currentTarget)finish()}}>
+      <strong>{step+1}/3 · {tips[step][1]}</strong><p>{tips[step][2]}</p>
+      <button className="btn" onClick={finish}>Skip tour</button>
+      <button className="btn btn-primary" onClick={()=>step===2?finish():move(step+1)}>{step===2?'Finish':'Next →'}</button>
+    </div>,document.body)}
+    <button aria-label="Financial dashboard" className="money-overview" data-sky={sky} onClick={dashboard}>
+      <strong>Financial dashboard →</strong><SkyIcon className="sky-symbol" size={36} aria-hidden="true"/><small>This month</small>
       <span>Income<b>{sum('income')}</b></span><span>Spent<b>{sum('expense')}</b></span>
     </button>
-    {tip(1)}
+
     <div className="land"  data-sky={sky}><Valley/><i key={sky} aria-hidden="true" className="orb"/>{places.map(([page,label,color],i)=>
       <button aria-label={tamil?labels[i]:label} key={page} onClick={()=>go(page)}>
         <Landmark i={i} color={color}/>
         <span>{tamil?labels[i]:label}</span>
         {i===1&&finished>0?<b><SymbolIcon name="Flag"/> {finished}</b>:i===2&&done>0?<b><SymbolIcon name="Leaf"/> {done}</b>:i===4&&journal>0?<b><SymbolIcon name="BookOpen"/> {journal}</b>:null}
       </button>)}</div>
-    {tip(2)}<aside><h2>{tamil?'இன்று':'Today'}</h2><button className="btn" onClick={()=>go('habits')}>{habits.length?done+' of '+habits.length+' habits complete':'Plant a habit'} →</button>
+    <aside><h2>{tamil?'இன்று':'Today'}</h2><button className="btn" onClick={()=>go('habits')}>{habits.length?done+' of '+habits.length+' habits complete':'Plant a habit'} →</button>
       <button className="btn btn-primary" onClick={add}>{tamil?'＋ செலவு':'＋ Add expense'}</button>
 
       <button className="btn" onClick={()=>go('inbox')}>Smart Inbox · {count}</button>

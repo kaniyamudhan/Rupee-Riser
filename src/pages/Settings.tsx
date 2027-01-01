@@ -2,11 +2,11 @@ import {ReminderPreferences} from '../components/Reminders'
 import Inbox from './Inbox'
 import type {AppPage} from '../App'
 import {FilePicker} from '../components/FilePicker'
-import {Wallpaper} from '../components/Landscape'
+
 import {SymbolIcon} from '../components/Symbol'
 import {DashboardOptions} from '../components/DashboardOptions'
 import {unseal} from '../lib/envelope'
-import {android,native,WidgetFont} from '../components/Native'
+import {android,native,WidgetSettings} from '../components/Native'
 import {confirmAction} from '../lib/dialog'
 import {selectAndroidBackup,getSelection,setSelection,subscribeBackup} from '../lib/fileTransfer'
 import { useState,useSyncExternalStore } from 'react'
@@ -288,8 +288,9 @@ export function Settings({ go,onPinConfigured }: {go:(p:AppPage)=>void; onPinCon
         </div>
       </div>
 
-      <WidgetFont/><DashboardOptions/>
-<Wallpaper/></details>
+      <DashboardOptions/>
+</details>
+<details className="pref"><summary><SymbolIcon name="LayoutGrid"/>Home screen widgets</summary><WidgetSettings/></details>
 <details className="pref"><summary><SymbolIcon name="Wallet"/>Financial preferences</summary>
 <div className="filters"><button className="btn" onClick={()=>go('assets')}>Accounts</button><button className="btn" onClick={()=>go('transactions')}>Transactions</button><button className="btn" onClick={()=>go('budgets')}>Budgets</button></div>      {/* Categories Management */}
       <div className="card">
@@ -449,11 +450,11 @@ export function Settings({ go,onPinConfigured }: {go:(p:AppPage)=>void; onPinCon
           alt="Rupee Raiser"
           style={{ width: 48, height: 48, borderRadius: 'var(--radius-md)', marginBottom: 8 }}
         />
-        <div style={{ fontWeight: 800, fontSize: 16 }}>Rupee Raiser 4.1.0</div>
+        <div style={{ fontWeight: 800, fontSize: 16 }}>Rupee Raiser 4.2.0</div>
         <div className="dim" style={{ fontSize: 12 }}>
           Your India-First Personal Finance & Habit Companion
           <br />
-          Local insights · Document zoom · Bill history
+          Local insights · Document zoom · Home widgets
         </div>
       </div>
       {/* Support & Feedback Card */}

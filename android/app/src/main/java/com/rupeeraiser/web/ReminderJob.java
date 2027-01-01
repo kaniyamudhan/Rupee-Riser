@@ -8,9 +8,9 @@ import org.json.*;
 import java.util.*;
 
 public class ReminderJob extends JobService {
-    private static final String[] IDS={"bills","planning","habits","inbox","achievements"};
-    private static final String[] TITLES={"Bills","Monthly planning","Habits","Smart Inbox","Achievements and streaks"};
-    private static final String[] ROUTES={"bills","budgets","habits","inbox","streak"};
+    private static final String[] IDS={"","planning","habits","inbox","achievements"};
+    private static final String[] TITLES={"","Monthly planning","Habits","Smart Inbox","Achievements and streaks"};
+    private static final String[] ROUTES={"","budgets","habits","inbox","streak"};
     static Notification.Builder branded(Context c,String channel){
         Notification.Builder n=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,channel):new Notification.Builder(c);
         return n.setContentTitle("Rupee Raiser").setSmallIcon(R.drawable.rr_notification)
@@ -48,20 +48,19 @@ public class ReminderJob extends JobService {
         NotificationManager manager=c.getSystemService(NotificationManager.class);
         boolean silent=quiet(now,minutes(prefs.getString("start")),minutes(prefs.getString("end")));
         int sent=store.getInt("sent",0),count=store.getInt("count",0);
-        for(int i=0;i<IDS.length;i++){
+        // Keep the existing reminder IDs and daily bit mask across upgrades.
+        manager.cancel(810);
+        for(int i=1;i<IDS.length;i++){
             String id=IDS[i],value=day.optString(id);
             if(Build.VERSION.SDK_INT>=26)manager.createNotificationChannel(new NotificationChannel(id,TITLES[i],NotificationManager.IMPORTANCE_DEFAULT));
             if(value.isEmpty()||!prefs.optBoolean(id)){manager.cancel(810+i);continue;}
             if(silent||count>=5||!manager.areNotificationsEnabled())continue;
             int bit=1<<i;
             String route=ROUTES[i],message;
-            if(i==0){
-                if(now<540)continue;
-                message="0".equals(value)?"Payment day! Ready?":"-2".equals(value)?"One bill is still waiting.":"1".equals(value)?"A bill is due tomorrow.":"A bill is coming up.";
-            }else if(i==1){
+            if(i==1){
                 if(now<450)continue;
                 message="New month! Let’s check your "+value+".";
-                route=value.startsWith("habits")?"habits":value.startsWith("bills")?"bills":value.startsWith("goals")?"goals":"budgets";
+                route=value.startsWith("habits")?"habits":value.startsWith("goals")?"goals":"budgets";
             }else if(i==2){
                 if("setup".equals(value)){
                     if(now<600)continue;

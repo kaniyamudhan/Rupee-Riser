@@ -1,11 +1,12 @@
 {
   "name": "money-manager",
   "private": true,
-  "version": "4.1.0",
+  "version": "4.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/clean-bundle.mjs",
+    "test:touch": "node tests/touch.mjs",
     "test:browser": "node scripts/check-browser.mjs",
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",

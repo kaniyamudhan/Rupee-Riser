@@ -332,34 +332,17 @@ function PreviewDocModal({
   },[doc])
   const isImage=['image/jpeg','image/png','image/webp'].includes(doc.fileBlob.type)
   const isPdf=doc.fileBlob.type==='application/pdf'
-
-  return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div role="dialog" aria-label="Document preview" className="sheet" style={{overflowWrap:"anywhere", minWidth:0, maxHeight: '92vh' }} onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-handle" />
+  return <Sheet title="Document preview"  onClose={onClose}>
+    <div className="doc-reader">
+      <strong>{doc.title}</strong>
+      {isPdf?<PdfPreview file={doc.fileBlob}/>:isImage?<PreviewZoom><img draggable={false} src={objectUrl} alt={doc.title} onError={()=>read("Image unavailable")}/></PreviewZoom>:<p style={{whiteSpace:"pre-wrap"}}>{text||'Preview unavailable'}</p>}
+      {isImage&&text}
+      <details><summary>File details &amp; rename</summary>
+        <p><bdi>{doc.fileName}</bdi></p>
         <input aria-label="Document title" className="input" value={name} onChange={e=>rename(e.target.value)}/>
         <button className="btn" disabled={!name.trim()||name===doc.title} onClick={async()=>{await db.vaultDocs.update(doc.id,{title:name.trim()});onClose()}}>Rename</button>
-        <div className="row between" style={{ marginBottom: 14 }}>
-          <div>
-            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>{doc.title}</h3>
-            <details><summary>File details</summary><bdi style={{overflowWrap:"anywhere"}}>{doc.fileName}</bdi></details>
-          </div>
-          <button className="link-btn" onClick={onClose} style={{ fontSize: 18 }}>
-            <SymbolIcon name="X"/>
-          </button>
-        </div>
-
-        {isPdf?<PdfPreview file={doc.fileBlob}/>:isImage?<PreviewZoom><img draggable={false} src={objectUrl} alt={doc.title} onError={()=>read("Image unavailable")}/></PreviewZoom>:<p style={{whiteSpace:"pre-wrap"}}>{text||'Preview unavailable'}</p>}
-        {isImage&&text}
-        <div className="row between" style={{flexWrap:"wrap"}}>
-          <button className="btn btn-outline" onClick={onClose}>
-            Close
-          </button>
-          <button className="btn btn-primary" onClick={onDownload}>
-            <SymbolIcon name="Download"/> Download File
-          </button>
-        </div>
-      </div>
+      </details>
+      <button className="btn btn-primary" onClick={onDownload}><SymbolIcon name="Download"/> Download file</button>
     </div>
-  )
+  </Sheet>
 }

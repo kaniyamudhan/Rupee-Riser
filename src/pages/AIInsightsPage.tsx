@@ -5,7 +5,6 @@ import { useState, useRef, useEffect, useMemo } from 'react'
 import {
   useTransactions,
   useCategories,
-  useRecurringBills,
   useStreakState,
   useHabitLogs
 } from '../data/useLive'
@@ -50,7 +49,6 @@ const INITIAL_PROMPTS = [
   { label: ' Current streak', text: 'What is my current streak count?' },
   { label: ' Top categories', text: 'Where is most of my money going?' },
   { label: ' Budget limits', text: 'Analyze my budget limits and headroom' },
-  { label: ' Upcoming bills', text: 'Upcoming bills' }
 ]
 
 export function AIInsightsPage({
@@ -61,7 +59,6 @@ export function AIInsightsPage({
 }: Props) {
   const txns = useTransactions()
   const categories = useCategories()
-  const bills = useRecurringBills()
   const streak = useStreakState()
   const habitLogs = useHabitLogs()
 
@@ -117,7 +114,7 @@ export function AIInsightsPage({
     setMessages((prev) => [...prev, userMsg])
 
 
-    const reply=answer(q,{txns,categories,bills,accounts,goals,habitLogs,streak,currency,locale},todayISO(),context.current)
+    const reply=answer(q,{txns,categories,bills:[],accounts,goals,habitLogs,streak,currency,locale},todayISO(),context.current)
     context.current=reply.context
     setMessages(prev=>[...prev,{id:crypto.randomUUID(),sender:'assistant',text:reply.text,timestamp:Date.now()}])
   }

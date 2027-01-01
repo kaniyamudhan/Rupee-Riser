@@ -1,9 +1,8 @@
 import {useState} from 'react'
 import {Eye,EyeOff,Menu,UserRound} from 'lucide-react'
-import {useAccounts,useCategories,useTransactions,useRecurringBills,useStreakState,useGoalContributions} from '../data/useLive'
+import {useAccounts,useCategories,useTransactions,useStreakState,useGoalContributions} from '../data/useLive'
 import {monthTotals,spendByCategory,netWorth} from '../lib/calc'
 import {monthLabel,shiftMonth} from '../lib/date'
-import {occurrences} from '../lib/occurrences'
 import {formatMoney} from '../lib/money'
 import {Bars,Donut} from '../components/charts'
 import {usePanels} from '../components/DashboardOptions'
@@ -29,8 +28,6 @@ export function Home({month,currency,locale,userName,onNavigate:go,onOpenDrawer,
   const key=shiftMonth(month,i-5)
   return {label:monthLabel(key,locale).slice(0,3),value:monthTotals(tx,key).expense}
  })
- const bills=useRecurringBills()
- const upcoming=[...occurrences(bills,month),...occurrences(bills,shiftMonth(month,1))].filter(b=>!b.paid).slice(0,3)
  const link=(page:AppPage,label:string)=><button className="btn btn-sm" onClick={()=>go(page)}>{label} ›</button>
  return <div className="page overview">
  <header className="row between"><button className="btn" aria-label="Menu" onClick={onOpenDrawer}><Menu/></button><strong>{monthLabel(month,locale)}</strong><button className="btn" aria-label="Profile" onClick={onOpenProfile}><UserRound/></button></header>
@@ -47,8 +44,6 @@ export function Home({month,currency,locale,userName,onNavigate:go,onOpenDrawer,
  <div className="row between"><h3>Expenses</h3>{link('charts','View report')}</div>
  {!!slices.length&&<div className="distribution"><Donut data={slices} size={106} thickness={15}/><div>{slices.slice(0,4).map(c=><div key={c.id} style={{borderLeft:'3px solid '+c.color,paddingLeft:8,marginBlock:6}}>{c.label} · {money(c.value)}</div>)}</div></div>}
  {trend.some(t=>t.value)&&!privateMode?<Bars data={trend} color="#24ad9f"/>:<p>{privateMode?'Values hidden':'No recent expenses'}</p>}
- <div className="row between"><h3>Next payments</h3>{link('bills','View bills')}</div>
- {upcoming.map(b=><p key={b.id+b.key}>{b.date} · {b.title} · {money(b.amount)}</p>)}{!upcoming.length&&'Nothing pending'}
  </section>}
  {!hidden.includes('Recent activity')&&<section style={{order:order.indexOf('Recent activity')}}><h3>Recent activity</h3>
  {tx.filter(t=>t.date.startsWith(month)).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt).slice(0,3).map(t=><p key={t.id}>{t.date} · {t.merchant||t.type} · {money(t.amount)}</p>)}{link('transactions','See all')}</section>}

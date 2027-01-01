@@ -1,10 +1,10 @@
 import {Dictate} from '../components/Dictate'
-import {DateNav,useSwipe} from '../components/DateNav'
+import {useSwipe} from '../components/DateNav'
 import {Landscape} from '../components/Landscape'
 import {useEffect,useRef,useState} from 'react'
 import {useDiaryNotes,useVaultDocs} from '../data/useLive'
 import {saveDiaryNote,deleteDiaryNote} from '../data/mutations'
-import {todayISO,monthGrid,monthLabel} from '../lib/date'
+import {shiftDay,todayISO,monthGrid,monthLabel} from '../lib/date'
 import {uid} from '../lib/id'
 import {confirmAction} from '../lib/dialog'
 import type {DailyDiaryNote,DiaryMood} from '../types'
@@ -24,6 +24,10 @@ export function DiaryPage(){
   const swipe=useSwipe(month,open)
   const marked=new Set(notes.map(n=>n.date))
   const entries=notes.filter(n=>n.date===date)
+  const finger=useRef<{x:number;y:number;dx:number}>()
+  const [turn,setTurn]=useState(0)
+  const nextDate=shiftDay(date,turn<0?1:-1)
+  const adjacent=notes.find(n=>n.date===nextDate)
   const editor=useRef<HTMLTextAreaElement>(null)
   const current=useRef(draft)
   const pending=useRef<Draft>()
@@ -80,14 +84,51 @@ export function DiaryPage(){
     return ()=>{clearInterval(interval);document.removeEventListener('visibilitychange',tick);window.removeEventListener('pagehide',flush);void flush()}
   },[])
   return <div className="page cottage journal">
-    <h2>Diary Cottage</h2>
-    <DateNav date={date} select={open} label="Diary date"/>
+    <div className="row between"><input type="date" aria-label="Diary date" value={date} onChange={e=>e.target.value&&open(e.target.value)}/>
+      <button className="btn" onClick={()=>open(today)}>Today</button></div>
+    <small>Swipe across the page to turn the day</small>
     <details><summary>{monthLabel(month)} · Calendar</summary>
       <Landscape><div className="days" key={month} {...swipe}>{'SMTWTFS'.split('').map((c,i)=><b key={i}>{c}</b>)}
       {monthGrid(month).map(d=><button aria-current={d.iso===todayISO()?'date':undefined} key={d.iso} aria-label={d.iso} aria-pressed={date===d.iso} onClick={()=>open(d.iso)}>{d.day}{marked.has(d.iso)?' •':''}</button>)}</div></Landscape>
     </details>
 
-    <section className="card notebook" key={date+id}>
+    <div className="book" key={date+id}
+      onPointerDown={e=>{
+        if(!e.isPrimary||(e.target as HTMLElement).closest('button,select,input,details,.dictate'))return
+        finger.current={x:e.clientX,y:e.clientY,dx:0}
+      }}
+      onPointerMove={e=>{
+        const start=finger.current
+        if(!start||!e.isPrimary||!e.buttons)return
+        const dx=e.clientX-start.x
+        if(!start.dx&&Math.abs(e.clientY-start.y)>12){finger.current=undefined;return}
+        if(!start.dx&&Math.abs(dx)<12)return
+        e.currentTarget.setPointerCapture(e.pointerId)
+        start.dx=dx
+        setTurn(Math.max(-1,Math.min(1,dx/e.currentTarget.clientWidth)))
+      }}
+      onPointerCancel={()=>{finger.current=undefined;setTurn(0)}}
+      onPointerUp={async e=>{
+        const dx=finger.current?.dx||0
+        finger.current=undefined
+        if(Math.abs(dx)<Math.min(85,e.currentTarget.clientWidth*.22)){setTurn(0);return}
+        const direction=dx<0?1:-1
+        setTurn(-direction)
+        const snapshot=current.current
+        await new Promise(resolve=>setTimeout(resolve,160))
+        if(current.current===snapshot){
+          const target=shiftDay(date,direction)
+          await open(target,notes.find(n=>n.date===target))
+        }
+        setTurn(0)
+      }}>
+    {turn!==0&&<div className="leaf-under" aria-hidden="true"><strong>{nextDate}</strong><h3>{adjacent?.title}</h3>{adjacent?.body.slice(0,300)||'A fresh page'}</div>}
+    <section className="card notebook" style={{
+      transformOrigin:turn<0?'left center':'right center',
+      transform:turn?'perspective(1100px) rotateY('+turn*88+'deg)':undefined,
+      transition:Math.abs(turn)===1?'transform .16s ease-out':'none'
+    }}>
+      <div className="page-shade" style={{opacity:Math.abs(turn)}}/>
       <small>{new Date(date+"T12:00").toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}</small>
       <input aria-label="Entry title" className="input" placeholder="Optional title" value={draft.title||''} onChange={e=>edit({title:e.target.value})}/>
       <textarea ref={editor} aria-label="Diary entry" className="input" rows={5} placeholder="What will you remember about this day?" value={draft.body} onChange={e=>edit({body:e.target.value})}/>
@@ -105,7 +146,7 @@ export function DiaryPage(){
         <input className="input" placeholder="Tags" value={draft.tags||''} onChange={e=>edit({tags:e.target.value})}/>
       </details>
       <div className="row between"><span role="status">{status}</span><button className="btn btn-primary" disabled={!draft.body.trim()} onClick={()=>open(date)}>Save & new entry</button></div>
-    </section>
+    </section></div>
     {!entries.length&&<p>No entries for {date} yet.</p>}
     {entries.map(n=><article className="card" key={n.id}>
       <strong>{n.title||'Journal entry'} · {n.mood}</strong><p style={{whiteSpace:'pre-wrap'}}>{n.body}</p>

@@ -18,7 +18,7 @@ public class MainActivity extends BridgeActivity {
                 if(payment!=null)payment.forEach(fields::put);
             }catch(RuntimeException ignored){}
             shared.set(fields);
-        }else if(action!=null&&action.matches("riser[.](dashboard|voice|expense|income|transactions|goals|streak|settings|diary|habits|inbox|budgets|bills)")){
+        }else if(action!=null&&action.matches("riser[.](dashboard|voice|expense|income|transactions|goals|streak|settings|diary|habits|inbox|budgets)")){
             clean.setAction(action);
         }
         return clean;
