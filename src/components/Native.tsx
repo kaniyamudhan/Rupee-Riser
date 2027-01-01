@@ -1,5 +1,4 @@
 import {db} from '../db'
-import {parseAlert} from '../lib/alerts'
 import {useLiveQuery} from 'dexie-react-hooks'
 import {history} from '../data/activity'
 import {summarize} from '../lib/engagement'
@@ -88,7 +87,7 @@ export function NativeSync({route}:{route:(action:string)=>void}){
 }
 const sources:Record<string,string>={'com.truecaller':'Truecaller','com.google.android.apps.messaging':'Google Messages','com.samsung.android.messaging':'Samsung Messages','com.google.android.apps.nbu.paisa.user':'Google Pay','com.phonepe.app':'PhonePe','net.one97.paytm':'Paytm','in.org.npci.upiapp':'BHIM','com.sbi.lotusintouch':'SBI YONO'}
 export function NativeSettings(){
-  const waiting=useLiveQuery(()=>db.events.where('state').anyOf('Duplicate','Review').count())
+
   const [pkg,choose]=useState('')
   const [state,set]=useState<Status>()
   const {settings:s,update}=useAppSettings()
@@ -101,7 +100,7 @@ export function NativeSettings(){
     void refresh();window.addEventListener('focus',refresh)
     return ()=>{clearInterval(timer);window.removeEventListener('focus',refresh)}
   },[])
-  return <section className="card cottage"><h3>Payment detection</h3><ParserLab/>
+  return <section className="card cottage"><h3>Payment detection</h3>
     <p>Android notification access can read all notifications. Only selected sources are parsed locally. Review payments in Smart Inbox.</p>
     {state&&<>
       <label><input type="checkbox" checked={state.detection} onChange={e=>native.detection({enabled:e.target.checked}).then(set).catch(error)}/> Detect payments · {state.detection&&state.connected&&state.access&&state.packages.length?"Active":"Inactive"}</label>
@@ -111,21 +110,14 @@ export function NativeSettings(){
       {Object.entries({...Object.fromEntries(state.packages.map(k=>[k,k])),...sources}).map(([pkg,name])=><p key={pkg}><label><input type="checkbox" checked={state.packages.includes(pkg)} onChange={e=>native.selectSource({pkg,enabled:e.target.checked}).then(set).catch(error)}/> {name} · {state.packages.includes(pkg)?"On":"Off"}</label></p>)}
       {state.personal&&<label><input type="checkbox" checked={state.sms} onChange={e=>native.sms({enabled:e.target.checked}).then(set).catch(error)}/> Read incoming bank SMS locally · {state.sms?'Allowed':'Off or denied'}</label>}
       <form onSubmit={e=>{e.preventDefault();native.selectSource({pkg:pkg.trim(),enabled:true}).then(set).catch(error);choose('')}}>
-        <button type="button" className="btn" onClick={()=>native.pickSource().then(({pkg})=>{if(pkg)choose(pkg)}).catch(()=>toast.show('App picker unavailable. Enter the package name below.'))}>Choose a banking or messaging app</button>
-        <input className="input" aria-label="Additional messaging or bank app package" placeholder="com.example.messages" value={pkg} onChange={e=>choose(e.target.value)}/>
-        <button disabled={!pkg.trim()} className="btn">Allow this package</button>
+        <button type="button" className="btn" onClick={()=>native.pickSource().then(({pkg})=>{if(pkg)choose(pkg)}).catch(()=>toast.show('App picker unavailable. Try the supported list.'))}>Choose a banking or messaging app</button>
+        {pkg&&<button className="btn">Allow selected app</button>}
       </form>
       </details>
       <details><summary>Missing payments?</summary><p>Background restrictions · {state.restricted==null?"Unavailable":state.restricted?"Restricted":"No Android restriction reported"}. On Vivo, check background activity for both apps and enable payment notification previews. Reconnect to review active alerts. For dismissed alerts share redacted text or import a statement. Android may hide or redact messages.</p></details>
-      <details><summary>Listener status</summary><p>Listener {state.connected?'connected':'disconnected'} · Personal SMS build {state.personal?'yes':'no'} · Receive {state.permission?'allowed':'off'} · Read {state.read?'allowed':'off'} · {state.pending} queued · {waiting??"…"} awaiting review</p></details>
+
       {state.access&&!state.connected&&<p>Access is granted but Android has not connected the listener. Toggle notification access off and on, then refresh.</p>}
-      <details><summary>Redacted diagnostics</summary>
-        {['Notification','SMS','Parsed at','Synced','Parsed','Duplicates','Rejected','Source','error','Rejected source','Rejected at','Reason'].map((k,i)=>{
-          const value=state.metrics[k]
-          return <p key={k}>{k} · {(i<4||k==='Rejected at')?(value?new Date(value).toLocaleString():'Never'):value??(i<7?0:'—')}</p>
-        })}
-        <button className="btn" onClick={()=>native.clearStats().then(set).catch(error)}>Clear diagnostic history</button>
-      </details>
+
       <button className="btn" onClick={()=>native.status().then(set).catch(error)}>Refresh permissions</button>
       <button className="btn" onClick={()=>syncNow().then(set).catch(error)}>Sync pending</button>
       {state.personal&&<button className="btn" onClick={()=>native.recent().then(syncNow).then(set).catch(error)}>Import bank SMS · last 7 days</button>}
@@ -144,40 +136,25 @@ export function NativeSettings(){
   </section>
 }
 
-export function ParserLab(){
-  const [sample,set]=useState('')
-  const [parsed,show]=useState<Partial<AlertItem>>()
-  useEffect(()=>{
-    let live=true
-    show(undefined)
-    if(android&&sample)native.testParser({sample}).then(r=>{if(live)show(r)}).catch(()=>{if(live)show({})})
-    return ()=>{live=false}
-  },[sample])
-  const row=android?(parsed?.amount?parsed:null):parseAlert(sample)
-  return <details className="card"><summary>Test local parser · nothing saved</summary>
-    <p>Use a redacted message. Leave out passwords, PINs and OTPs.</p>
-    <textarea className="input" aria-label="Parser sample" value={sample} onChange={e=>set(e.target.value)}/>
-    {['SBI A/c XX1234 debited ₹1 to Tara UPI Ref 123456789012 Avl bal ₹800','HDFC NEFT credited INR 12.50','Payment failed ₹1'].map((s,i)=><button className="btn" key={i} onClick={()=>set(s)}>Synthetic {['debit','credit','failure'][i]}</button>)}
-    {sample&&(android&&!parsed?'Checking…':row?<p>Detected {row.currency||'INR'} {row.amount} · {row.type==='income'?'Credit':'Debit'} · Bank {row.bank||'unknown'} · Account ••••{row.last4||'—'} · Merchant {row.merchant||'unknown'} · Reference {row.reference||'—'} · Confidence {row.reference&&row.last4?'high':'review'}</p>:<p>Rejected · {/failed|pending|otp|pin|password|request/i.test(sample)?'Authentication or incomplete payment':'No unambiguous successful amount and direction'}</p>)}
-  </details>
-}
-
 import {Sheet} from './Sheet'
 const microphone=registerPlugin<{
   checkPermissions():Promise<{mic:string}>
   requestPermissions(options:{permissions:string[]}):Promise<{mic:string}>
 }>('Dictation')
 
-export function PhoneSetup(){
+const reminders=registerPlugin<{status(options:{ask:boolean}):Promise<{allowed:boolean}>}>('Reminders')
+export function PhoneSetup({done}:{done:()=>void}){
   const key='phone-setup-v1'
   const [open,show]=useState(()=>!localStorage.getItem(key))
   const [status,set]=useState<Status>()
+  const [allowed,allow]=useState(false)
   const [mic,setMic]=useState('')
   const [busy,wait]=useState(false)
   const [message,info]=useState('')
   const refresh=async()=>{
     try{
       set(await native.status())
+      allow((await reminders.status({ask:false})).allowed)
       setMic((await microphone.checkPermissions()).mic)
     }catch{info('Check app permissions in Android Settings.')}
   }
@@ -198,13 +175,16 @@ export function PhoneSetup(){
     catch{info('Access unavailable. You can retry from Android Settings.')}
     finally{wait(false)}
   }
-  function close(){localStorage.setItem(key,'done');show(false)}
+  function close(){localStorage.setItem(key,'done');show(false);done()}
   if(!open)return null
   return <Sheet title="Set up your phone" onClose={close}>
     <div className="phone-setup">
       <p>Choose what to allow. You can keep typing and recording payments manually.</p>
+      <section><strong>Bills and habit reminders</strong>
+        <button className="btn" disabled={busy||allowed} onClick={()=>ask(()=>reminders.status({ask:true}))}>{allowed?'✓ Notifications allowed':'Allow notifications'}</button>
+      </section>
       <section><strong>Voice diary and transactions</strong>
-        <p>No recording starts here. Offline diary speech is preferred. Optional system speech can use a network.</p>
+        <p>No recording starts here. System speech may use a network.</p>
         <button className="btn" disabled={busy||mic==="granted"||mic==="denied"} onClick={()=>ask(()=>microphone.requestPermissions({permissions:['mic']}))}>{mic==='granted'?'✓ Microphone allowed':'Allow microphone'}</button>
         {mic==='denied'&&<p>Microphone off. Open App info → Permissions to allow it.</p>}
       </section>
@@ -214,8 +194,8 @@ export function PhoneSetup(){
       </section>}
       {status&&<section><strong>Payment notifications</strong>
         <p>Android grants access to all notifications. Tap Rupee Raiser and allow access. Only enabled sources are parsed locally.</p>
-        <p>{status.packages.length?'Keep your selected sources.':'Choose individual sources in Detection settings after enabling access.'} Manage other banking apps in Detection settings.</p>
-        <button className="btn" disabled={busy} onClick={()=>ask(()=>native.access({defaults:false}))}>{status.access?'✓ Access on · Manage':'Open notification access'}</button>
+        <p>{status.packages.length?'Keep your selected sources.':'Enable supported payment and messaging apps for review.'} Manage other banking apps in Detection settings.</p>
+        <button className="btn" disabled={busy} onClick={()=>ask(async()=>{await native.detection({enabled:true});await native.access({defaults:!status.packages.length})})}>{status.access?'✓ Access on · Manage':'Enable detection and open access'}</button>
       </section>}
       <small role="status">{message}</small>
       <button className="btn btn-primary" onClick={close}>Continue</button>

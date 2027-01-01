@@ -11,6 +11,12 @@ public class ReminderJob extends JobService {
     private static final String[] IDS={"bills","planning","habits","inbox","achievements"};
     private static final String[] TITLES={"Bills","Monthly planning","Habits","Smart Inbox","Achievements and streaks"};
     private static final String[] ROUTES={"bills","budgets","habits","inbox","streak"};
+    static Notification.Builder branded(Context c,String channel){
+        Notification.Builder n=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,channel):new Notification.Builder(c);
+        return n.setContentTitle("Rupee Raiser").setSmallIcon(R.drawable.rr_notification)
+            .setLargeIcon(android.graphics.BitmapFactory.decodeResource(c.getResources(),R.drawable.rr_logo))
+            .setColor(0xff21624e).setAutoCancel(true).setVisibility(Notification.VISIBILITY_SECRET);
+    }
     @Override public boolean onStartJob(JobParameters params){
         new Thread(()->{
             try{check(this);}catch(Exception ignored){}
@@ -69,8 +75,7 @@ public class ReminderJob extends JobService {
             if((sent&bit)!=0||System.currentTimeMillis()-store.getLong("lastPost",0)<900000L)continue;
             Intent intent=new Intent(c,MainActivity.class).setAction("riser."+route);
             PendingIntent tap=PendingIntent.getActivity(c,810+i,intent,PendingIntent.FLAG_IMMUTABLE);
-            Notification.Builder n=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,id):new Notification.Builder(c);
-            manager.notify(810+i,n.setContentTitle("Rapi").setContentText(message).setSmallIcon(R.drawable.ember)
+            manager.notify(810+i,branded(c,id).setContentText(message)
                 .setVisibility(Notification.VISIBILITY_SECRET).setGroup("rapi."+id).setAutoCancel(true).setContentIntent(tap).build());
             sent|=bit;
             store.edit().putInt("sent",sent).putInt("count",++count).putLong("lastPost",System.currentTimeMillis()).apply();

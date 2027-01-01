@@ -178,7 +178,13 @@ export function Settings({ go,onPinConfigured }: {go:(p:AppPage)=>void; onPinCon
     work(true);showIssue('');report('')
     try{
       if(exportFormats.json){
-        if(password.length<12)return showIssue('Use at least 12 characters for the backup passphrase.')
+        if(password.trim().length<12){
+          showIssue('↓ Enter at least 12 characters here to save your backup.')
+          const field=document.getElementById('backup-password')
+          field?.focus({preventScroll:true})
+          field?.scrollIntoView({block:'center'})
+          return
+        }
         await downloadSelectiveBackup(chosenModules,password)
       }else{
         await generateAndPrintPdfReport(chosenModules,settings.currency,settings.locale)
@@ -443,7 +449,7 @@ export function Settings({ go,onPinConfigured }: {go:(p:AppPage)=>void; onPinCon
           alt="Rupee Raiser"
           style={{ width: 48, height: 48, borderRadius: 'var(--radius-md)', marginBottom: 8 }}
         />
-        <div style={{ fontWeight: 800, fontSize: 16 }}>Rupee Raiser 4.0.0</div>
+        <div style={{ fontWeight: 800, fontSize: 16 }}>Rupee Raiser 4.1.0</div>
         <div className="dim" style={{ fontSize: 12 }}>
           Your India-First Personal Finance & Habit Companion
           <br />
@@ -522,11 +528,12 @@ export function Settings({ go,onPinConfigured }: {go:(p:AppPage)=>void; onPinCon
              <button className={exportFormats.json?'active':''} disabled={busy} onClick={()=>{showIssue('');setExportFormats({json:true,pdf:false})}}>Encrypted JSON</button>
              <button className={exportFormats.pdf?'active':''} disabled={busy} onClick={()=>{showIssue('');pass('');setExportFormats({json:false,pdf:true})}}>Print / PDF</button>
             </div>
-            {exportFormats.json?<label>Backup passphrase
-              <input type="password" className="input" autoComplete="new-password" value={password} placeholder="At least 12 characters" onChange={e=>pass(e.target.value)}/>
+            {exportFormats.json?<label>Create a backup passphrase · Required
+              {issue&&<strong className="pass-error" role="alert">{issue}</strong>}
+              <input id="backup-password" type="password" className="input" autoComplete="new-password" value={password} placeholder="At least 12 characters" onChange={e=>{pass(e.target.value);showIssue('')}}/>
               <small>Keep this passphrase. You’ll need it to restore your data.</small>
             </label>:<small>Unencrypted report. Choose Save as PDF in the print dialog.</small>}
-            {issue&&<p role="alert">{issue}</p>}
+            {!exportFormats.json&&issue&&<p role="alert">{issue}</p>}
             <div className="row between" style={{ padding: '4px 0', borderBottom: '1px solid var(--divider)' }}>
               <span className="bold" style={{ fontSize: 13 }}>Module Selection</span>
               <div className="row" style={{ gap: 8 }}>

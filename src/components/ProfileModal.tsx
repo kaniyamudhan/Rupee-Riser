@@ -66,7 +66,7 @@ export function ProfileModal({ onClose, onNavigate }: Props) {
     { id: 'charts', title: 'Analytics', desc: 'Spending & net worth', icon: 'ChartColumn', color: '#37877A' },
     { id: 'budgets', title: 'Budgets', desc: 'Category monthly limits', icon: 'ChartPie', color: '#EF4444' },
     { id: 'assets', title: 'Accounts', desc: 'Bank, UPI & cash accounts', icon: 'BriefcaseBusiness', color: '#10B981' },
-    { id: 'bills', title: 'Bills', desc: 'Recurring subscriptions', icon: 'AlarmClock', color: '#F59E0B' },
+    { id: 'bills', title: 'Bills', desc: 'Upcoming payments', icon: 'AlarmClock', color: '#F59E0B' },
     { id: 'diary', title: 'Daily Diary', desc: 'Nightly journal quest & notes', icon: 'BookOpen', color: '#F59E0B' },
     { id: 'vault', title: 'Vault', desc: 'Secure PDF & documents', icon: 'ShieldCheck', color: '#235442' },
     { id: 'badges', title: 'Rewards', desc: 'Badges & points ledger', icon: 'Trophy', color: '#EAB308' },

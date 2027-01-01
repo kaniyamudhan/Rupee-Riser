@@ -1,7 +1,7 @@
 {
   "name": "money-manager",
   "private": true,
-  "version": "4.0.0",
+  "version": "4.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,7 +9,7 @@
     "test:browser": "node scripts/check-browser.mjs",
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types tests/habitStreak.test.mjs && node --experimental-strip-types tests/budgetRestore.test.mjs && node --experimental-strip-types tests/starterCleanup.test.mjs && node --experimental-strip-types tests/upgrade.test.mjs && node --experimental-strip-types tests/insights.test.mjs",
+    "test": "node --experimental-strip-types tests/voice.mjs && node --experimental-strip-types tests/habitStreak.test.mjs && node --experimental-strip-types tests/budgetRestore.test.mjs && node --experimental-strip-types tests/starterCleanup.test.mjs && node --experimental-strip-types tests/upgrade.test.mjs && node --experimental-strip-types tests/insights.test.mjs",
     "android:sync": "npm run build && cap sync android",
     "android:debug": "npm run android:sync && cd android && ./gradlew :app:assembleStandardDebug",
     "android:install": "npm run android:debug && adb install -r android/app/build/outputs/apk/standard/debug/app-standard-debug.apk",

@@ -39,7 +39,7 @@ export function BadgesPage() {
                 style={{ padding: '8px 0', borderBottom: '1px solid var(--divider)', fontSize: 13 }}
               >
                 <div>
-                  <div style={{ fontWeight: 600 }}>{p.reason}</div>
+                  <div style={{ fontWeight: 600 }}>{p.reason.split(':')[0]}</div>
                   <div className="dim" style={{ fontSize: 11 }}>
                     {new Date(p.createdAt).toLocaleDateString()}
                   </div>

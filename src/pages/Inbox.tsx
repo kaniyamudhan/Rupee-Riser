@@ -14,7 +14,7 @@ import {confirmAction} from '../lib/dialog'
 import {useToast} from '../components/toast'
 import {useAccounts,useCategories} from '../data/useLive'
 import {toISO} from '../lib/date'
-import {android,NativeSettings,ParserLab} from '../components/Native'
+import {android,NativeSettings} from '../components/Native'
 function Review({item}:{item:AlertItem}){
   const accounts=useAccounts(),categories=useCategories()
   const [row,change]=useState(item)
@@ -80,12 +80,11 @@ export default function Inbox({settings=false}:{settings?:boolean}){
   const attention=pending.filter(e=>!e.accountId||!e.categoryId)
   const list=tab==='Needs attention'?attention:tab==='Pending'?pending:events.filter(e=>e.state===tab)
   if(!settings)return <div className="cottage mailbox">    <header className="mail-head">
-      <span className="mail-seal"><SymbolIcon name="Inbox" size={32}/></span>
-      <div><h2>Smart Inbox</h2><span role="status">{pending.length?pending.length+' awaiting review':'All caught up'}</span></div>
+      <div><span role="status">{pending.length?pending.length+' awaiting review':'All caught up'}</span></div>
     </header>
 {pending.map(item=><Review key={item.id} item={item}/>)}</div>
   return <div className="cottage mailbox">
-    {android?<NativeSettings/>:<ParserLab/>}
+    {android&&<NativeSettings/>}
     <details><summary>Detection history</summary>
     <select aria-label="Inbox section" value={tab} onChange={e=>show(e.target.value)}>
       {['Pending','Needs attention','Review','Duplicate','Auto-saved','Confirmed','Ignored'].map(t=>
@@ -105,9 +104,10 @@ export default function Inbox({settings=false}:{settings?:boolean}){
     }}>Preview payment</button></details><DuplicateReview/><Statement/>
     <details><summary>Local rules · {rules.length}</summary>{rules.map(r=>{
       const options=r.key.startsWith('mapping:')?accounts.filter(a=>!a.archived):categories.filter(c=>c.kind===r.key.split(':')[1])
-      return <div key={r.key}>{r.key}<select aria-label={r.key} value={String(r.value)} onChange={e=>db.settings.update(r.key,{value:e.target.value})}>
+      const label=r.key.split(':').slice(-1)[0]
+      return <div key={r.key}>{label}<select aria-label={label} value={String(r.value)} onChange={e=>db.settings.update(r.key,{value:e.target.value})}>
         {options.map(option=><option key={option.id} value={option.id}>{option.name}</option>)}</select>
-      <button className="btn" onClick={async()=>{if(await confirmAction('Remove '+r.key+' for future payments?'))await db.settings.delete(r.key)}}>Delete rule</button></div>
+      <button className="btn" onClick={async()=>{if(await confirmAction('Remove '+label+' for future payments?'))await db.settings.delete(r.key)}}>Delete rule</button></div>
     })}</details>
   </div>
 }

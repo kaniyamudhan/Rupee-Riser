@@ -7,7 +7,7 @@ import {shiftMonth,monthGrid,monthLabel} from '../lib/date'
 import {db} from '../db'
 import {confirmAction} from '../lib/dialog'
 import { useState, useMemo, useEffect } from 'react'
-import {PipCard} from '../components/PipCard'
+import {useRef} from 'react'
 import { StreakCard } from '../components/StreakCard'
 import { useHabitLogs, useHabits } from '../data/useLive'
 import { updateHabit, addHabit, deleteHabit, toggleHabitCompletion } from '../data/mutations'
@@ -28,7 +28,7 @@ export function HabitsPage({expense,diary}:{expense:()=>void;diary:()=>void}) {
   const completed=(id:string)=>new Set(history.filter(l=>l.habitId===id&&l.completed&&l.date.startsWith(month)).map(l=>l.date)).size
   const [target,setTarget]=useState(20)
   const [days,setDays]=useState([0,1,2,3,4,5,6])
-  const todayLogs = useHabitLogs(todayStr)
+  const todayLogs = useMemo(()=>history.filter(l=>l.date===todayStr),[history,todayStr])
   const toast = useToast()
 
   const [editing,setEditing]=useState<Habit>()
@@ -91,8 +91,13 @@ export function HabitsPage({expense,diary}:{expense:()=>void;diary:()=>void}) {
     return habits.filter((h) => h.timeOfDay === filterTime || h.timeOfDay === 'anytime')
   }, [habits, filterTime])
 
+  const pending=useRef(new Set<string>())
   async function handleToggle(habit: Habit) {
     if(todayStr>todayISO())return toast.show("Future dates are for planning only.")
+    const key=habit.id+todayStr
+    if(pending.current.has(key))return
+    pending.current.add(key)
+    try{
     const res = await toggleHabitCompletion(habit.id, todayStr)
     if (res.completed) {
       toast.show(
@@ -101,11 +106,13 @@ export function HabitsPage({expense,diary}:{expense:()=>void;diary:()=>void}) {
           : ` Completed: ${habit.name}! You already earned today’s points for this habit.`
       )
     }
+    }catch{toast.show('Could not update habit. Please retry.')}
+    finally{setTimeout(()=>pending.current.delete(key),450)}
   }
 
   return (
-    <div className="page" style={{ paddingBottom: 80 }}>
-      <h2>Habit Garden</h2><PipCard/><div className="row"><button className="btn" onClick={expense}>+ Expense</button><button className="btn" onClick={diary}>Write in diary</button></div>
+    <div className="page"  style={{ paddingBottom: 80 }}>
+      <div className="row"><button className="btn" onClick={expense}>+ Expense</button><button className="btn" onClick={diary}>Write in diary</button></div>
       <DateNav date={todayStr} select={select}/>
       {!plan.some(h=>h.planMonth===month)&&fresh!==month&&<section className="plant-plan">
         {!!previous.length&&<><p>Continue your {monthLabel(shiftMonth(month,-1))} habits? Edit them here without changing last month.</p>
@@ -126,7 +133,7 @@ export function HabitsPage({expense,diary}:{expense:()=>void;diary:()=>void}) {
         const done=history.filter(l=>l.date===d.iso&&l.completed&&scheduledIds.includes(l.habitId)).length
         return <button aria-current={d.iso===todayISO()?'date':undefined} key={d.iso} data-progress={!scheduledIds.length?'off':done===scheduledIds.length?'complete':done?'partial':d.iso<todayISO()?'missed':'due'} aria-pressed={d.iso===todayStr} onClick={()=>select(d.iso)}>{d.day}<br/>{scheduledIds.length?done+'/'+scheduledIds.length:'–'}</button>
       })}</div></Landscape></details>
-      <details open><summary>Streak history</summary><StreakCard /></details>
+      <details><summary>Streak history</summary><StreakCard /></details>
 
       {/* Daily Habit Completion Progress Banner */}
       <div className="card" style={{ marginBottom: 16 }}>
@@ -162,52 +169,6 @@ export function HabitsPage({expense,diary}:{expense:()=>void;diary:()=>void}) {
         </div>
       </div>
 
-      {/* 100% Habits Done Celebration Card */}
-      {progressPct === 100 && habits.length > 0 && (
-        <div
-          className="card"
-          style={{
-            textAlign: 'center',
-            marginBottom: 16,
-            background: 'linear-gradient(135deg, rgba(39, 221, 160, 0.18) 0%, rgba(16, 172, 132, 0.25) 100%)',
-            border: '1.5px solid var(--success-green)',
-            borderRadius: 20,
-            padding: '16px'
-          }}
-        >
-          <img
-            src="/gamified/done.png"
-            alt="All Habits Done!"
-            style={{ width: 140, height: 90, objectFit: 'contain', margin: '0 auto 8px' }}
-          />
-          <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--success-green)' }}>
-            <SymbolIcon name="PartyPopper"/> Garden complete!
-          </div>
-          <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
-            Mastery unlocked! Keep this winning streak alive tomorrow!
-          </div>
-        </div>
-      )}
-
-      {/* Routine Filter Banners */}
-      {filterTime === 'morning' && (
-        <div style={{ borderRadius: 16, overflow: 'hidden', marginBottom: 12 }}>
-          <img
-            src="/gamified/morning.png"
-            alt="Morning Routine"
-            style={{ width: '100%', height: 80, objectFit: 'cover' }}
-          />
-        </div>
-      )}
-      {filterTime === 'evening' && (
-        <div style={{ borderRadius: 16, overflow: 'hidden', marginBottom: 12 }}>
-          <img
-            src="/gamified/evening.png"
-            alt="Evening Routine"
-            style={{ width: '100%', height: 80, objectFit: 'cover' }}
-          />
-        </div>
-      )}
 
       <div className="section-head">
         <div>
@@ -257,11 +218,10 @@ export function HabitsPage({expense,diary}:{expense:()=>void;diary:()=>void}) {
               <div
                 key={h.id}
                 className={`habit-item ${isDone ? 'completed' : ''}`}
-                onClick={() => handleToggle(h)}
-                style={{ cursor: 'pointer' }}
+
               >
                 <button
-                  className="habit-checkbox"
+                  className="habit-checkbox" aria-pressed={isDone}
                   onClick={(e) => {
                     e.stopPropagation()
                     handleToggle(h)

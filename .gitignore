@@ -12,13 +12,10 @@ evidence/
 .env*
 local.properties
 *.apk
-!downloads/Rupee-Riser-3.3.apk
 
 *.aab
 *.pfx
 *.store
 release-artifacts/
-!downloads/Rupee-Raiser-3.5.apk
 
-!downloads/Rupee-Raiser-3.6.1.apk
-!downloads/Rupee-Raiser-4.0.0.apk
+!downloads/Rupee-Raiser-4.1.0.apk

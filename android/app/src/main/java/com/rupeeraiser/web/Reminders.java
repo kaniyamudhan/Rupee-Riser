@@ -21,6 +21,17 @@ public class Reminders extends Plugin {
         state.put("allowed",getContext().getSystemService(NotificationManager.class).areNotificationsEnabled());
         call.resolve(state);
     }
+    @PluginMethod public void test(PluginCall call){
+        Context c=getContext();
+        NotificationManager manager=c.getSystemService(NotificationManager.class);
+        if(!manager.areNotificationsEnabled()){call.reject("Notifications disabled");return;}
+        if(Build.VERSION.SDK_INT>=26){
+            manager.createNotificationChannel(new NotificationChannel("bills","Bills",NotificationManager.IMPORTANCE_DEFAULT));
+            if(manager.getNotificationChannel("bills").getImportance()==0){call.reject("Bills disabled");return;}
+        }
+        manager.notify(821,ReminderJob.branded(c,"bills").setContentText("Your payment reminders are ready.").build());
+        call.resolve();
+    }
     @PluginMethod public void sync(PluginCall call){
         Context c=getContext();
         try{

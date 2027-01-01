@@ -12,7 +12,7 @@ import {
 import { currentMonthKey, todayISO } from '../lib/date'
 import { formatMoney } from '../lib/money'
 import { getAuthoritativeMetrics } from '../lib/calc'
-import { useToast } from '../components/toast'
+
 import type { AppPage } from '../App'
 
 interface Props {
@@ -64,13 +64,12 @@ export function AIInsightsPage({
   const bills = useRecurringBills()
   const streak = useStreakState()
   const habitLogs = useHabitLogs()
-  const toast = useToast()
+
 
   const month = currentMonthKey()
   const today = todayISO()
 
-  const [input, setInput] = useState('')
-  const [isListening, setIsListening] = useState(false)
+
   const chatBottomRef = useRef<HTMLDivElement>(null)
 
   // Use authoritative calculations shared with Home, Calendar, Analytics
@@ -93,7 +92,7 @@ export function AIInsightsPage({
     {
       id: 'welcome',
       sender: 'assistant',
-      text: `Ask about your local records. Try “Expenses this month”, then “What about last month?”`,
+      text: 'Choose a question to explore your records.',
       timestamp: Date.now(),
       badgeType: 'hybrid'
     }
@@ -103,43 +102,6 @@ export function AIInsightsPage({
     chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
 
-  useEffect(() => {
-    const pending = sessionStorage.getItem('rr_pending_ai_query')
-    if (pending) {
-      sessionStorage.removeItem('rr_pending_ai_query')
-      processQuery(pending)
-    }
-  }, [])
-
-  function handleVoiceInput() {
-    if(!window.confirm("Browser speech may send audio to a network provider. Continue?"))return
-    const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
-    if (!SpeechRecognition) {
-      toast.show(' Speech recognition not supported on this browser.')
-      return
-    }
-
-    try {
-      const recognition = new SpeechRecognition()
-      recognition.lang = locale.replace('_', '-') || 'en-US'
-      recognition.interimResults = false
-
-      recognition.onstart = () => setIsListening(true)
-      recognition.onend = () => setIsListening(false)
-      recognition.onerror = () => setIsListening(false)
-      recognition.onresult = (e: any) => {
-        const transcript = e.results[0][0].transcript
-        if (transcript) {
-          setInput(transcript)
-          processQuery(transcript)
-        }
-      }
-      recognition.start()
-    } catch {
-      setIsListening(false)
-    }
-  }
 
   function processQuery(queryText: string) {
     const q = queryText.trim().toLowerCase()
@@ -153,16 +115,13 @@ export function AIInsightsPage({
     }
 
     setMessages((prev) => [...prev, userMsg])
-    setInput('')
+
 
     const reply=answer(q,{txns,categories,bills,accounts,goals,habitLogs,streak,currency,locale},todayISO(),context.current)
     context.current=reply.context
     setMessages(prev=>[...prev,{id:crypto.randomUUID(),sender:'assistant',text:reply.text,timestamp:Date.now()}])
   }
-  function handleSend() {
-    if (!input.trim()) return
-    processQuery(input)
-  }
+
 
   return (
     <div className="page ai-insights-page" style={{ maxWidth: '100%', overflowX: 'hidden' }}>
@@ -306,60 +265,6 @@ export function AIInsightsPage({
         <div ref={chatBottomRef} />
       </div>
 
-      {/* Input Bar */}
-      <div
-        className="ai-chat-input"
-        style={{
-          display: 'flex',
-          gap: 8,
-          background: 'var(--bg-card)',
-          padding: '8px 12px',
-          borderRadius: 14,
-          border: '1px solid var(--border)',
-          boxShadow: '0 4px 16px rgba(0,0,0,0.2)'
-        }}
-      >
-        <input
-          type="text"
-          className="input"
-          placeholder="Ask about spending, income or habits…"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') handleSend()
-          }}
-          style={{ flex: 1, border: 'none', background: 'transparent' }}
-        />
-        <button
-          type="button"
-          className="btn-icon"
-          onClick={handleVoiceInput}
-          style={{
-            color: isListening ? '#FF5A5F' : 'var(--text-secondary)',
-            animation: isListening ? 'pulse 1.2s infinite' : 'none'
-          }}
-          title="Voice input"
-        >
-          <SymbolIcon name="Mic"/>
-        </button>
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
-          disabled={!input.trim()}
-          onClick={handleSend}
-          style={{
-            padding: '6px 14px',
-            fontSize: 13,
-            fontWeight: 700,
-            background: 'linear-gradient(135deg, #FFB800 0%, #FF9F43 100%)',
-            color: '#071A1E',
-            border: 'none',
-            borderRadius: 8
-          }}
-        >
-          Send
-        </button>
-      </div>
     </div>
   )
 }

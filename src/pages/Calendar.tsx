@@ -79,34 +79,6 @@ export function Calendar({ onMonth,month, currency, locale, onEdit, onAddForDate
       <div className="filters"><select aria-label="Account" value={account} onChange={e=>choose(e.target.value)}><option value="">All accounts</option>{accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select>
       <select aria-label="Category" value={category} onChange={e=>filter(e.target.value)}><option value="">All categories</option>{categories.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select>
       <button className="btn" onClick={()=>{choose('');filter('')}}>Reset</button></div>
-      {/* Gamified Calendar Hero Banner */}
-      <div
-        className="card"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 14,
-          padding: '12px 16px',
-          marginBottom: 12,
-          background: 'var(--bg-card)',
-          border: '1px solid rgba(255, 200, 61, 0.25)',
-          borderRadius: 20
-        }}
-      >
-        <img
-          src="/gamified/calender.png"
-          alt="Calendar Schedule"
-          style={{ width: 56, height: 56, objectFit: 'contain', flexShrink: 0 }}
-        />
-        <div>
-          <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-primary)' }}>
-            Daily Financial Calendar
-          </div>
-          <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
-            Review past transactions, completed habits, and upcoming cashflow across the month.
-          </div>
-        </div>
-      </div>
 
       {/* Month Summary Metrics Bar */}
       <div className="card" style={{ padding: '12px 16px', marginBottom: 12 }}>

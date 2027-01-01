@@ -1,3 +1,5 @@
+import {useTransactions} from '../data/useLive'
+import {formatMoney} from '../lib/money'
 import {Valley} from '../components/Valley'
 import {useEffect,useState} from 'react'
 import {SymbolIcon} from '../components/Symbol'
@@ -9,7 +11,7 @@ import {useAppSettings} from '../theme'
 import {useDiaryNotes,useGoals,useHabitLogs,useHabits,usePointTransactions} from '../data/useLive'
 import {todayISO} from '../lib/date'
 const places=[
- ['transactions','Finance Kingdom','#308882'],['goals','Goal Mountain','#5c987b'],
+ ['transactions','Transactions','#308882'],['goals','Goal Mountain','#5c987b'],
  ['habits','Habit Garden','#77a53c'],['assets','Savings Vault','#579da8'],
  ['diary','Diary Cottage','#bf6747'],['badges','Achievement Palace','#d99232'],
  ['vault','Document Library','#347874'],['settings','Personal Home','#e18251']
@@ -35,7 +37,7 @@ function Landmark({i,color}:{i:number;color:string}){
     </>}
   </svg>
 }
-export function World({go,menu,dashboard,add,voice,profile}:{go:(p:AppPage)=>void;menu:()=>void;dashboard:()=>void;add:()=>void;voice:()=>void;profile:()=>void}){
+export function World({tour,go,menu,dashboard,add,voice,profile}:{tour:boolean;go:(p:AppPage)=>void;menu:()=>void;dashboard:()=>void;add:()=>void;voice:()=>void;profile:()=>void}){
   const {settings:s}=useAppSettings()
   const tamil=s.locale==='ta-IN'
   const labels=['நிதி','இலக்கு','பழக்கம்','சேமிப்பு','நாட்குறிப்பு','சாதனைகள்','ஆவணங்கள்','அமைப்புகள்']
@@ -48,28 +50,51 @@ export function World({go,menu,dashboard,add,voice,profile}:{go:(p:AppPage)=>voi
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)}
   },[])
   const date=todayISO(),hour=clock.getHours()
+  const [step,move]=useState(()=>localStorage.getItem('tour.v1')?3:0)
+  const active=tour&&step<3
+  const tips=['Open your dashboard for balances and spending trends.','Tap a place to open transactions, goals or your diary.','No payment alert? Log an expense or speak the amount here.']
+  const finish=()=>{localStorage.setItem('tour.v1','done');move(3)}
+  useEffect(()=>{
+    if(active)document.querySelector('.tour')?.scrollIntoView({block:'center'})
+  },[active,step])
+  function tip(i:number){
+    if(!active||i!==step)return null
+    return <div className="tour" onClick={finish} role="region" aria-label="Quick tour">
+      <strong>↓ Quick tour · {step+1}/3</strong><p>{tips[i]}</p>
+      <button className="btn" onClick={finish}>Skip tour</button>
+      <button className="btn btn-primary" onClick={e=>{e.stopPropagation();if(step===2)finish();else move(step+1)}}>{step===2?'Finish':'Next →'}</button>
+    </div>
+  }
+  const tx=useTransactions().filter(t=>t.date.startsWith(date.slice(0,7))&&t.date<=date)
+  const sum=(kind:string)=>formatMoney(tx.reduce((n,t)=>t.type===kind?n+t.amount:n,0),s.currency,s.locale)
   const sky=hour<5||hour>=19?'night':hour<8?'dawn':hour>=17?'sunset':'day'
   const logs=useHabitLogs(date),habits=useHabits().filter(h=>scheduled(h,date))
   const done=habits.filter(h=>logs.some(l=>l.completed&&l.habitId===h.id)).length
   const journal=useDiaryNotes(date).length
   const finished=useGoals().filter(g=>g.savedAmount>=g.targetAmount).length
   const xp=usePointTransactions().reduce((v,p)=>v+(p.type==='credit'&&!p.reason.startsWith('Recorded transaction:')?p.points:0),0)
-  return <section className="world">
+  return <section className={'world'+(s.noXP?'':' levels')}>
     <header><button aria-label="Open menu" onClick={menu}><img className="world-brand" src="/logo.png" alt="Rupee Raiser"/><SymbolIcon name="Menu" size={13}/></button>
       <div><small>{tamil?'வணக்கம்':'Good '+(hour<12?'morning':hour<17?'afternoon':'evening')}</small>
       <h2>{s.userName||'Explorer'}</h2></div>
-      {!s.noXP&&<button onClick={()=>go('badges')}><SymbolIcon name="Star"/> Lv {1+Math.floor(xp/100)}</button>}
+      {!s.noXP&&<button className="level" onClick={()=>go('badges')}><SymbolIcon name="Star"/> Lv {1+Math.floor(xp/100)}</button>}
       <button aria-label="Profile" onClick={profile}>{s.avatarUrl?.startsWith('data:image/')?<img src={s.avatarUrl} alt=""/>:<SymbolIcon name={s.avatarUrl||"UserRound"} size={22}/>}</button>
     </header>
-    <div className="land" data-sky={sky}><Valley/><i key={sky} aria-hidden="true" className="orb"/>{places.map(([page,label,color],i)=>
+    {tip(0)}
+    <button aria-label="Financial dashboard" className="money-overview" onClick={dashboard}>
+      <strong>Financial dashboard →</strong><small>This month</small>
+      <span>Income<b>{sum('income')}</b></span><span>Spent<b>{sum('expense')}</b></span>
+    </button>
+    {tip(1)}
+    <div className="land"  data-sky={sky}><Valley/><i key={sky} aria-hidden="true" className="orb"/>{places.map(([page,label,color],i)=>
       <button aria-label={tamil?labels[i]:label} key={page} onClick={()=>go(page)}>
         <Landmark i={i} color={color}/>
         <span>{tamil?labels[i]:label}</span>
         {i===1&&finished>0?<b><SymbolIcon name="Flag"/> {finished}</b>:i===2&&done>0?<b><SymbolIcon name="Leaf"/> {done}</b>:i===4&&journal>0?<b><SymbolIcon name="BookOpen"/> {journal}</b>:null}
       </button>)}</div>
-    <aside><h2>{tamil?'இன்று':'Today'}</h2><button className="btn" onClick={()=>go('habits')}>{habits.length?done+' of '+habits.length+' habits complete':'Plant a habit'} →</button>
+    {tip(2)}<aside><h2>{tamil?'இன்று':'Today'}</h2><button className="btn" onClick={()=>go('habits')}>{habits.length?done+' of '+habits.length+' habits complete':'Plant a habit'} →</button>
       <button className="btn btn-primary" onClick={add}>{tamil?'＋ செலவு':'＋ Add expense'}</button>
-      <button className="btn" onClick={dashboard}>Financial dashboard</button>
+
       <button className="btn" onClick={()=>go('inbox')}>Smart Inbox · {count}</button>
       <button className="btn" onClick={voice}>Voice & text</button>
       <button className="btn" onClick={()=>go('calendar')}>Calendar</button>

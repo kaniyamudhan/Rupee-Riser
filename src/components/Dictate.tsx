@@ -24,12 +24,16 @@ export function Dictate({insert}:{insert:(text:string)=>void}){
  const [busy,listening]=useState(false)
  const [text,preview]=useState('')
  const [error,warn]=useState('')
+ const onInsert=useRef(insert)
+ onInsert.current=insert
+ const latest=useRef('')
+ function transcript(value:string){latest.current=value;preview(value)}
  const active=useRef<{stop:()=>void;cancel:()=>void}>()
  function cancel(){
   const job=active.current
   active.current=undefined
   job?.cancel()
-  listening(false);preview('');warn('');stage('')
+  listening(false);transcript('');warn('');stage('')
  }
  useEffect(()=>{
   const hide=()=>{if(document.hidden&&active.current)cancel()}
@@ -49,6 +53,8 @@ export function Dictate({insert}:{insert:(text:string)=>void}){
    void listener?.remove()
    listening(false);stage('')
    if(failure)warn(message)
+   else if(latest.current.trim()){onInsert.current(latest.current.trim());transcript('')}
+   else warn('No speech heard. Please retry.')
   }
   try{
    if(local){
@@ -72,7 +78,7 @@ export function Dictate({insert}:{insert:(text:string)=>void}){
       stage('Transcribing locally…')
       try{
        const value=await decode(new Blob(parts,{type:recorder.mimeType}))
-       if(active.current===job)preview(value)
+       if(active.current===job)transcript(value)
        finish(!value,'No words detected. Speak closer and try again.')
       }catch{finish(true,'Local transcription failed. Retry or type instead.')}
      }
@@ -85,7 +91,7 @@ export function Dictate({insert}:{insert:(text:string)=>void}){
     job.stop=()=>end(false)
     listener=await native.addListener('speech',r=>{
      if(r.token!==token||active.current!==job)return
-     if(r.text)preview(r.text)
+     if(r.text)transcript(r.text)
      if(r.done)finish(r.error,({1:"Network timeout",2:"Network unavailable",3:"Microphone busy. Close other recording apps.",6:"No speech heard. Try again.",7:"No match. Check the language and retry.",8:"Recognizer busy. Wait a moment.",9:"Allow microphone access in Android Settings.",12:"Choose another speech language.",13:"Download this offline language in Android speech settings."} as Record<number,string>)[r.code])
     })
     if(active.current!==job){void listener.remove();return}
@@ -93,7 +99,7 @@ export function Dictate({insert}:{insert:(text:string)=>void}){
    }else if(Speech){
     const speech=new Speech()
     speech.lang=lang;speech.interimResults=true
-    speech.onresult=e=>{if(active.current===job)preview(Array.from(e.results,r=>r[0].transcript).join(' '))}
+    speech.onresult=e=>{if(active.current===job)transcript(Array.from(e.results,r=>r[0].transcript).join(' '))}
     speech.onend=()=>finish()
     speech.onerror=()=>finish(true)
     job.stop=()=>speech.stop()
@@ -104,14 +110,14 @@ export function Dictate({insert}:{insert:(text:string)=>void}){
  }
  if(!android&&!Speech&&!window.MediaRecorder)return <small>Voice unavailable in this browser. Type your entry above.</small>
  return <div className="dictate">
-  <small>{android?'Dictate uses on-device speech. Optional system speech':'Your browser'} may send audio to its speech provider. This app saves no audio.</small>
+  <small>{android?'Android speech':'Your browser'} may send audio to its speech provider. This app saves no audio.</small>
   <div className="row" style={{flexWrap:'wrap'}}>
    <select disabled={busy} aria-label="Speech language" value={lang} onChange={e=>{language(e.target.value);localStorage.setItem('dictation-lang',e.target.value)}}>
     <option value="en-IN">English</option><option value="en-US">English (US)</option><option value="ta-IN">தமிழ்</option>
    </select>
    {busy&&phase?<><span role="status">{phase}</span><button className="btn" onClick={cancel}>Cancel</button></>:busy?<><button className="btn listening" onClick={()=>active.current?.stop()}><Mic/> Listening · Stop</button><button className="btn" onClick={cancel}>Cancel</button></>:
-    (android||Speech)&&<button className="btn btn-primary" onClick={()=>begin()}><Mic/>{error||text?'Retry':'Dictate'}</button>}
-   {android&&error&&!busy&&<button className="btn" onClick={()=>begin(true)}>Try system speech (may use network)</button>}
+    (android||Speech)&&<button className="btn btn-primary" onClick={()=>begin(android)}><Mic/>{error||text?'Retry':'Dictate'}</button>}
+   {android&&error&&!busy&&<button className="btn" onClick={()=>begin(false)}>Try offline speech</button>}
   </div>
   {!busy&&window.MediaRecorder&&lang.startsWith('en')&&<details><summary>Offline English alternative</summary><p>Whisper downloads model files on first use. Audio stays on this device. Record up to 30 seconds.</p><button className="btn" onClick={()=>begin(false,true)}>Load Whisper and record</button></details>}
   <span role="status">{error}</span>

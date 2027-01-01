@@ -52,14 +52,7 @@ export function MilestoneModal({ streakState, onClose }: Props) {
           </button>
         </div>
 
-        {/* Gamified Milestone Journey Graphic */}
-        <div style={{ borderRadius: 14, overflow: 'hidden', marginBottom: 16 }}>
-          <img
-            src="/trophy.svg"
-            alt="Milestone Journey"
-            style={{ width: '100%', height: 85, objectFit: 'cover' }}
-          />
-        </div>
+
 
         {/* Stats Summary Card */}
         <div

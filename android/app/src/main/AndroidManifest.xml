@@ -10,6 +10,7 @@
         <intent><action android:name="android.provider.Telephony.SMS_DELIVER"/></intent>
     </queries>
     <application
+        android:enableOnBackInvokedCallback="false"
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
         android:icon="@mipmap/ic_launcher"

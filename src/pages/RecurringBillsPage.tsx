@@ -37,11 +37,12 @@ export function RecurringBillsPage({ currency, locale }: Props) {
   const left=pending.reduce((a,b)=>a+b.amount,0)
   const today=todayISO()
   const matches=tx.filter(t=>t.type==='expense'&&t.accountId===accountId&&t.amount===pay?.amount&&!t.id.startsWith('bill_')&&!bills.some(b=>Object.values(b.payments||{}).some(p=>p.txn===t.id)))
-  return <div className="page">
+  return <div className="page bills">
    <div className="section-head"><button className="btn" aria-label="Previous month" onClick={()=>select(shiftMonth(month,-1))}>‹</button><strong>{monthLabel(month,locale)}</strong><button className="btn" aria-label="Next month" onClick={()=>select(shiftMonth(month,1))}>›</button></div>
-   <section className="orbit">Bills · {money(total)}<h2>{money(left)} left</h2>
+   <section className="bill-summary">{rows.length-pending.length} of {rows.length} paid · {money(total)} scheduled<h2>{money(left)} outstanding</h2>
     <progress max={total||1} value={total-left}/><div>{pending.length?'Next due · '+pending[0].date:'No payments pending'}</div></section>
-   <div className="section-head"><h2>Payments</h2><button className="btn btn-primary" onClick={()=>open(null)}>+ Add Bill</button></div>
+   <div className="section-head"><h2>Recurring bills</h2><button className="btn btn-primary" onClick={()=>open(null)}>+ Add Bill</button></div>
+   {!rows.length&&<p className="dim">Add rent, electricity or a loan payment to track its due date.</p>}
    {rows.map(b=>{
     const [status,color]=b.paid?['Paid','#128460']:b.date<today?['Overdue','#ce3448']:b.date===today?['Due today','#df6316']:['Upcoming','#c18b14']
     return <article className="card" key={b.id+b.key} style={{borderLeft:'4px solid '+color,overflowWrap:'anywhere'}}>
@@ -161,7 +162,9 @@ function AddBillSheet({bill,
         </div>}
 
         <div>
-          <label className="label">Category</label>
+          <label className="label">Bill category</label>
+          <div className="bill-options">{categories.filter(c=>/rent|electricity|emi|education|health|entertainment/i.test(c.name)).map(c=>
+            <button type="button" key={c.id} aria-pressed={c.id===categoryId} onClick={()=>setCategoryId(c.id)}><SymbolIcon name={c.icon}/>{c.name.split(' &')[0]}</button>)}</div>
           <select
             className="input"
             style={{ width: '100%' }}

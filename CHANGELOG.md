@@ -1,3 +1,14 @@
+# Rupee Raiser 4.1.0 · Android build 15
+
+- Start with a skippable tour, monthly income and spending above the map, and a Back button on detail pages.
+- Dictate an expense or income, review the amount and category, then confirm. Try “Spent fifty on tea” or “Salary credited ₹25,000”. Diary dictation inserts the result at the cursor.
+- Choose a suggested question in Money insights. Track recurring bills separately from monthly spending limits.
+- Change habits with the checkbox. Rapid repeated taps are ignored while the change settles.
+- Choose notification, microphone and payment detection access during setup. Send a test reminder from Settings. When no payment alert arrives, use Voice & text or reconcile a statement in Settings.
+- Enter a backup passphrase of at least 12 characters. Keep it for restoration.
+
+The public Android build excludes direct SMS permissions. The separate personal build offers optional bank SMS access.
+
 # Rupee Raiser 4.0.0
 
 [Upgrade notes and verification](docs/4.0.md) cover payment deduplication, account selection, interactive reports, tracking diagnostics and the 16 Rapi poses.

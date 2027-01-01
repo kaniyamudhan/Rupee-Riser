@@ -56,6 +56,8 @@ try{
  await click('Personal Home')
  await p.getByText('Security and data',{exact:true}).click()
  await click('Export backup')
+ await click("Save encrypted backup")
+ assert.equal(await p.evaluate(()=>document.activeElement.id),"backup-password")
  await p.getByPlaceholder('At least 12 characters').fill('test passphrase')
  const wait=android?null:p.waitForEvent('download')
  await click('Save encrypted backup')
@@ -93,6 +95,8 @@ try{
  assert(csv.includes('"Tea, shop"')&&csv.includes("'=1+2"))
  if(android){
   await click('Export backup')
+ await click("Save encrypted backup")
+ assert.equal(await p.evaluate(()=>document.activeElement.id),"backup-password")
   await click('Print / PDF');await click('Open print dialog')
   await p.waitForFunction(()=>window.printed?.includes('245'))
  }

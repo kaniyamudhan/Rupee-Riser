@@ -73,34 +73,6 @@ export function Charts({ onEdit,month, currency, locale }: Props) {
       <div className="filters"><select aria-label="Account" value={account} onChange={e=>choose(e.target.value)}><option value="">All accounts</option>{accounts.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select>
       <button className="btn" onClick={()=>filter('')}>All Categories</button>
       <button className="btn" onClick={()=>{choose('');setFocus({expense:'',income:''})}}>Reset</button></div>
-      {/* Gamified Analytics Banner */}
-      <div
-        className="card"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 14,
-          padding: '12px 16px',
-          marginBottom: 12,
-          background: 'var(--bg-card)',
-          border: '1px solid rgba(255, 200, 61, 0.25)',
-          borderRadius: 20
-        }}
-      >
-        <img
-          src="/gamified/analyse.png"
-          alt="Analytics & Insights"
-          style={{ width: 56, height: 56, objectFit: 'contain', flexShrink: 0 }}
-        />
-        <div>
-          <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-primary)' }}>
-            Financial Analytics
-          </div>
-          <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
-            Deep dive into spending distributions, category shares, and net worth trajectory.
-          </div>
-        </div>
-      </div>
 
       <div className="seg">
         <button className={mode === 'expense' ? 'active expense' : ''} onClick={() => setMode('expense')}>
@@ -115,11 +87,6 @@ export function Charts({ onEdit,month, currency, locale }: Props) {
         <div className="card-title">By category</div>
         {total <= 0 ? (
           <div className="empty" style={{ textAlign: 'center', padding: '32px 16px' }}>
-            <img
-              src="/gamified/notyetfilled.png"
-              alt="Not yet filled"
-              style={{ width: 120, height: 120, objectFit: 'contain', margin: '0 auto 10px' }}
-            />
             <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-primary)' }}>
               No {mode}s recorded this month.
             </div>

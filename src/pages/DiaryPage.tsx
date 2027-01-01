@@ -87,7 +87,8 @@ export function DiaryPage(){
       {monthGrid(month).map(d=><button aria-current={d.iso===todayISO()?'date':undefined} key={d.iso} aria-label={d.iso} aria-pressed={date===d.iso} onClick={()=>open(d.iso)}>{d.day}{marked.has(d.iso)?' •':''}</button>)}</div></Landscape>
     </details>
 
-    <section className="card notebook">
+    <section className="card notebook" key={date+id}>
+      <small>{new Date(date+"T12:00").toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"})}</small>
       <input aria-label="Entry title" className="input" placeholder="Optional title" value={draft.title||''} onChange={e=>edit({title:e.target.value})}/>
       <textarea ref={editor} aria-label="Diary entry" className="input" rows={5} placeholder="What will you remember about this day?" value={draft.body} onChange={e=>edit({body:e.target.value})}/>
       <Dictate key={id+date} insert={text=>{

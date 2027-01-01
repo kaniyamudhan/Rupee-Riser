@@ -29,34 +29,6 @@ export function GoalsPage({ currency, locale }: Props) {
 
   return (
     <div className="page" style={{ paddingBottom: 80 }}>
-      {/* Gamified Goals Banner */}
-      <div
-        className="card"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 14,
-          padding: '12px 16px',
-          marginBottom: 14,
-          background: 'var(--bg-card)',
-          border: '1px solid rgba(184, 134, 63, 0.25)',
-          borderRadius: 20
-        }}
-      >
-        <img
-          src="/gamified/goal.png"
-          alt="Goal Quest"
-          style={{ width: 56, height: 56, objectFit: 'contain', flexShrink: 0 }}
-        />
-        <div>
-          <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-primary)' }}>
-            Savings Quests & Targets
-          </div>
-          <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
-            Every deposit brings you closer to your milestone dreams!
-          </div>
-        </div>
-      </div>
 
       {/* Overview Card */}
       <div
@@ -107,11 +79,6 @@ export function GoalsPage({ currency, locale }: Props) {
 
       {goals.length === 0 ? (
         <div className="card empty" style={{ textAlign: 'center', padding: '36px 16px' }}>
-          <img
-            src="/gamified/notyetgoaladded.png"
-            alt="No goals added yet"
-            style={{ width: 140, height: 95, objectFit: 'contain', margin: '0 auto 12px' }}
-          />
           <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--text-primary)' }}>
             No savings goals yet!
           </div>

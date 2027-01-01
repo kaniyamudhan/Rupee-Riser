@@ -82,34 +82,6 @@ export function TransactionsPage({ month, currency, locale, onEdit, onMonthChang
 
   return (
     <div className="page" style={{ maxWidth: '100%', overflowX: 'hidden' }}>
-      {/* Gamified Hero Banner */}
-      <div
-        className="card"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 14,
-          padding: '12px 16px',
-          marginBottom: 12,
-          background: 'var(--bg-card)',
-          border: '1px solid rgba(22, 214, 192, 0.25)',
-          borderRadius: 20
-        }}
-      >
-        <img
-          src="/gamified/transaction.png"
-          alt="Transactions Ledger"
-          style={{ width: 56, height: 56, objectFit: 'contain', flexShrink: 0 }}
-        />
-        <div>
-          <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-primary)' }}>
-            Finance Kingdom
-          </div>
-          <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
-            Choose a transaction to view or edit its details.
-          </div>
-        </div>
-      </div>
 
       <details><summary>Custom dates and archive</summary>
         <label>From <input type="date" value={from} onChange={e=>{start(e.target.value);setScope('all')}}/></label>
@@ -259,11 +231,6 @@ export function TransactionsPage({ month, currency, locale, onEdit, onMonthChang
 
       {grouped.length === 0 ? (
         <div className="card empty" style={{ textAlign: 'center', padding: '36px 16px' }}>
-          <img
-            src="/gamified/transaction.png"
-            alt="No transactions found"
-            style={{ width: 110, height: 75, objectFit: 'contain', margin: '0 auto 12px' }}
-          />
           <div style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: 14 }}>
             No matching transactions found
           </div>

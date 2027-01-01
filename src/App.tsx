@@ -25,7 +25,7 @@ import { ProfileModal } from './components/ProfileModal'
 import { PinLockModal } from './components/PinLockModal'
 import { OnboardingModal } from './components/OnboardingModal'
 import { NavigationDrawer } from './components/NavigationDrawer'
-import { IconHamburger, IconHome, IconBarChart, IconTarget, IconPlus, IconMoney } from './components/VectorIcons'
+import { IconHome, IconBarChart, IconTarget, IconPlus, IconMoney } from './components/VectorIcons'
 import { useAppSettings } from './theme'
 import { usePointTransactions } from './data/useLive'
 import { currentMonthKey, monthLabel, shiftMonth } from './lib/date'
@@ -59,7 +59,7 @@ const NAV_ITEMS: NavItemDef[] = [
   { id: 'inbox',label:'Smart Inbox',icon:'Inbox' },
   { id: 'home', label: 'Home', icon: 'House', mobileNav: true },
   { id: 'transactions', label: 'Money', icon: 'Wallet', mobileNav: true },
-  { id: 'ai-insights', label: 'AI Insights', icon: 'Sparkles' },
+  { id: 'ai-insights', label: 'Money insights', icon: 'Sparkles' },
   { id: 'habits', label: 'Habits', icon: 'Zap', mobileNav: true },
   { id: 'goals', label: 'Goals', icon: 'Target', mobileNav: true },
   { id: 'charts', label: 'Charts', icon: 'ChartColumn' },
@@ -77,7 +77,7 @@ const TITLES: Record<AppPage, string> = {
   inbox:'Smart Inbox',
   home: 'Rupee Raiser',
   transactions: 'All Transactions',
-  'ai-insights': 'AI Financial Insights',
+  'ai-insights': 'Money insights',
   habits: 'Daily Habits & Streaks',
   goals: 'Savings Goals',
   charts: 'Financial Analytics',
@@ -96,7 +96,31 @@ export default function App() {
   const ptxs = usePointTransactions()
 
   const [dashboard,showDashboard]=useState(false)
-  const [page, setPage] = useState<AppPage>('home')
+  const [page, navigate] = useState<AppPage>('home')
+  const [setupDone,finishSetup]=useState(()=>!android||!!localStorage.getItem('phone-setup-v1'))
+  function setPage(next:AppPage,detail=false){
+    if(page===next&&dashboard===detail)return
+    history.pushState({page:next,dashboard:detail},'')
+    navigate(next);showDashboard(detail)
+  }
+  useEffect(()=>{
+    history.replaceState({page:"home",dashboard:false},"")
+    const pop=(event:PopStateEvent)=>{
+      navigate(event.state?.page||'home')
+      showDashboard(!!event.state?.dashboard)
+    }
+    window.addEventListener('popstate',pop)
+    return ()=>window.removeEventListener('popstate',pop)
+  },[])
+  useEffect(()=>{
+    function back(e:Event){
+      const overlays=document.querySelectorAll<HTMLElement>('.sheet-backdrop,.drawer-backdrop,.tour')
+      if(overlays.length){e.preventDefault();overlays[overlays.length-1].click()}
+      else if(page!=='home'||dashboard){e.preventDefault();history.back()}
+    }
+    window.addEventListener('app-back',back)
+    return ()=>window.removeEventListener('app-back',back)
+  },[page,dashboard])
   const [month, setMonth] = useState(currentMonthKey())
   const [addOpen, setAddOpen] = useState(false)
   const [addDefaultType, setAddDefaultType] = useState<TxType>('expense')
@@ -155,14 +179,17 @@ export default function App() {
   useEffect(()=>{
     if(!ready||isLocked)return
     const launch=()=>{
-      switch(location.hash){
+      const hash=location.hash
+      if(!['#calendar','#add-expense','#voice','#streaks'].includes(hash))return
+      history.replaceState(history.state,'',location.pathname+location.search)
+      switch(hash){
         case '#calendar':setPage('calendar');break
         case '#add-expense':handleQuickAdd();break
         case '#voice':setVoiceOpen(true);break
         case '#streaks':setPage('habits');break
         default:return
       }
-      history.replaceState(null,'',location.pathname+location.search)
+
     }
     launch()
     window.addEventListener('hashchange',launch)
@@ -324,11 +351,11 @@ export default function App() {
             <button
               type="button"
               className="btn-icon"
-              aria-label="Open Navigation Drawer"
-              onClick={() => setDrawerOpen(true)}
+              aria-label="Back"
+              onClick={() => history.back()}
               style={{ width: 36, height: 36, padding: 0, color: 'var(--text-primary)' }}
             >
-              <IconHamburger />
+              <SymbolIcon name="ArrowLeft"/>
             </button>
 
             <div className="brand-badge" onClick={() => {showDashboard(false);setPage('home')}} style={{ cursor: 'pointer' }}>
@@ -340,14 +367,14 @@ export default function App() {
           </div>
 
           <div className="row" style={{ gap: 6, alignItems: 'center' }}>
-            {/* AI Insights Page Shortcut */}
+            {/* Money insights Page Shortcut */}
             <button
               type="button"
               className="btn-icon"
               style={{ width: 34, height: 34, fontSize: 16 }}
               onClick={() => setPage('ai-insights')}
-              aria-label="AI Insights"
-              title="AI Insights"
+              aria-label="Money insights"
+              title="Money insights"
             >
               <SymbolIcon name="Sparkles"/>
             </button>
@@ -391,13 +418,13 @@ export default function App() {
         {/* Page Content Body */}
         <Awards/>
         {!showOnboarding&&<InboxNotice active={page==='inbox'} open={()=>setPage('inbox')}/>}
-        {android&&!showOnboarding&&<PhoneSetup/>}
+        {android&&!showOnboarding&&<PhoneSetup done={()=>finishSetup(true)}/>}
         {android&&<NativeSync route={action=>{
           if(action==='expense'||action==='income')handleQuickAdd(action)
           if(action==='settings')setPage('settings')
           if(action==='streak')setPage('habits')
           if(action==='voice')setVoiceOpen(true)
-          if(action==='dashboard'){showDashboard(true);setPage('home')}
+          if(action==='dashboard'){setPage('home',true)}
           if(action==='bills'||action==='budgets'||action==='inbox'||action==='transactions'||action==='diary'||action==='habits'||action==='goals')setPage(action)
         }}/>}
         <main className="desktop-content">
@@ -406,9 +433,9 @@ export default function App() {
               Opening {TITLES[page]}…
             </div>
           }>
-          {page==='inbox'?<Inbox/>:page==='home'&&!dashboard?<World go={setPage} menu={()=>setDrawerOpen(true)} dashboard={()=>showDashboard(true)} add={()=>handleQuickAdd()} voice={()=>setVoiceOpen(true)} profile={()=>setProfileOpen(true)}/> : page === 'home' ? (
+          {page==='inbox'?<Inbox/>:page==='home'&&!dashboard?<World go={setPage} menu={()=>setDrawerOpen(true)} tour={!showOnboarding&&setupDone} dashboard={()=>setPage('home',true)} add={()=>handleQuickAdd()} voice={()=>setVoiceOpen(true)} profile={()=>setProfileOpen(true)}/> : page === 'home' ? (
             <>
-            <button className="btn" onClick={()=>showDashboard(false)}>Life World</button>
+            <button className="btn" onClick={()=>history.back()}>← Back</button>
             <Home
               month={month}
               currency={settings.currency}

@@ -10,7 +10,7 @@ Repository `Rupee-Riser`. The pre-edit checkpoint is `checkpoint/production-v1-1
 | Item | Verified result |
 |---|---|
 | Public package | com.rupeeraiser.web • 4.0.0 • code 14, previously 13 • min API 24, target 36 |
-| APK | [Signed standard APK](downloads/Rupee-Raiser-4.0.0.apk) • 21,105,348 bytes • 2026-12-30 07:50:59.687652994 IST |
+| APK | Historical standard APK (4.0.0) • 21,105,348 bytes • 2026-12-30 07:50:59.687652994 IST |
 | APK SHA-256 | `0a04f9c3842596ea78a7e8c3de10832a884bc2886b673dd611e1177b56ee0bbf` |
 | Signature | apksigner verified v2. Certificate SHA-256 `5f02b9f011a3a39c7af79d8d4e96e1dbd2d04cf2ce19db3dd4c018464342df74` matches the prior public release. zipalign passed. |
 | Bundle | Signed standard AAB (local artifact) • jarsigner and certificate checks passed |

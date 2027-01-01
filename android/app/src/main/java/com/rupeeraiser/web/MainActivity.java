@@ -40,6 +40,11 @@ public class MainActivity extends BridgeActivity {
         web.setBuiltInZoomControls(false);
         web.setDisplayZoomControls(false);
     }
+    @Override public void onBackPressed(){
+        getBridge().getWebView().evaluateJavascript(
+            "window.dispatchEvent(new Event('app-back',{cancelable:true}))",
+            result->{if(!"false".equals(result))moveTaskToBack(true);});
+    }
     @Override protected void onNewIntent(Intent intent) {
         intent=sanitize(intent);
         setIntent(intent);
